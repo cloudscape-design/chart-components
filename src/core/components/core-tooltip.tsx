@@ -10,7 +10,14 @@ import LiveRegion from "@cloudscape-design/components/live-region";
 
 import ChartSeriesDetails, { ChartSeriesDetailItem } from "../../internal/components/series-details";
 import { useSelector } from "../../internal/utils/async-store";
-import { getChartSeries, getSeriesData, isPointVisible, SafeSeries } from "../../internal/utils/highcharts";
+import {
+  asSankeyPoint,
+  getChartSeries,
+  getSeriesData,
+  isPointVisible,
+  isSankeyNodePoint,
+  SafeSeries,
+} from "../../internal/utils/highcharts";
 import { useDebouncedValue } from "../../internal/utils/use-debounced-value";
 import { ChartAPI } from "../chart-api";
 import { getFormatter } from "../formatters";
@@ -21,6 +28,7 @@ import {
   getPointMarkerType,
   getSeriesId,
   getSeriesMarkerType,
+  isUngroupedSeriesType,
   isXThreshold,
   matchSizeAxis,
 } from "../utils";
@@ -135,7 +143,8 @@ function getTrackKey(point: null | Highcharts.Point, group: readonly Highcharts.
     return `p-${pointId}-${point.x}-${point.y}`;
   }
   if (point) {
-    return `p-${point.x}-${point.y}`;
+    // Highcharts gives every sankey link the same x and y, so the point index tells them apart.
+    return `p-${point.index}-${point.x}-${point.y}`;
   }
   return `g_${group.length}_${group[0].x}`;
 }
@@ -151,11 +160,63 @@ function getTooltipContent(
 ): null | RenderedTooltipContent {
   if (props.point && props.point.series.type === "pie") {
     return getTooltipContentPie(api, { ...props, point: props.point });
-  } else if (props.group.length > 0 && props.group[0].series.type !== "pie") {
+  } else if (props.point && props.point.series.type === "sankey") {
+    return getTooltipContentSankey(api, { ...props, point: props.point });
+  } else if (props.group.length > 0 && !isUngroupedSeriesType(props.group[0].series.type)) {
     return getTooltipContentCartesian(api, props);
   } else {
     return null;
   }
+}
+
+// A sankey chart has no groups, so the tooltip always describes the single hovered node or link.
+// The default header names the hovered element and the default body shows its weight.
+function getTooltipContentSankey(
+  api: ChartAPI,
+  {
+    point,
+    renderers = {},
+    hideTooltip,
+  }: { point: Highcharts.Point } & { renderers?: CoreChartProps.TooltipContentRenderer; hideTooltip: () => void },
+): RenderedTooltipContent {
+  const slotProps: CoreChartProps.TooltipSlotProps = {
+    x: point.x,
+    items: [{ point, errorRanges: [] }],
+    hideTooltip,
+  };
+  const sankeyPoint = asSankeyPoint(point);
+  const isNode = isSankeyNodePoint(point);
+  const title = isNode
+    ? point.name
+    : `${sankeyPoint.fromNode?.name ?? sankeyPoint.from ?? ""} - ${sankeyPoint.toNode?.name ?? sankeyPoint.to ?? ""}`;
+  const itemOptions = api.context.settings.getItemOptions?.((isNode ? sankeyPoint.id : sankeyPoint.from) ?? "");
+
+  return {
+    header: renderers.header?.(slotProps) ?? (
+      <div className={styles["tooltip-default-header"]}>
+        {api.renderMarker({
+          type: "large-square",
+          color: getPointColor(point),
+          visible: true,
+          status: itemOptions?.status,
+          ariaLabel: api.context.settings.labels.itemMarkerLabel?.(itemOptions?.status),
+        })}
+        <Box variant="span" fontWeight="bold">
+          {title}
+        </Box>
+      </div>
+    ),
+    body:
+      renderers.body?.(slotProps) ??
+      (renderers.details ? (
+        <ChartSeriesDetails details={renderers.details({ point, hideTooltip })} compactList={true} />
+      ) : (
+        <ChartSeriesDetails
+          details={[{ key: point.series.name, value: (isNode ? sankeyPoint.sum : sankeyPoint.weight) ?? 0 }]}
+        />
+      )),
+    footer: renderers.footer?.(slotProps),
+  };
 }
 
 function getTooltipContentCartesian(

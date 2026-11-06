@@ -8,8 +8,9 @@ export { ElementWrapper };
 
 import CartesianChartWrapper from "./cartesian-chart";
 import PieChartWrapper from "./pie-chart";
+import SankeyChartWrapper from "./sankey-chart";
 
-export { CartesianChartWrapper, PieChartWrapper };
+export { CartesianChartWrapper, PieChartWrapper, SankeyChartWrapper };
 
 declare module "@cloudscape-design/test-utils-core/dist/selectors" {
   interface ElementWrapper {
@@ -32,6 +33,15 @@ declare module "@cloudscape-design/test-utils-core/dist/selectors" {
      */
     findPieHighcharts(selector?: string): PieChartWrapper;
     /**
+     * Returns the wrapper of the first sankey chart that matches the specified CSS selector.
+     * If no CSS selector is specified, returns the wrapper of the first sankey chart.
+     * If no matching chart is found, returns `null`.
+     *
+     * @param {string} [selector] CSS Selector
+     * @returns {SankeyChartWrapper | null}
+     */
+    findSankeyHighcharts(selector?: string): SankeyChartWrapper;
+    /**
      * Returns an array of cartesian chart wrappers that matches the specified CSS selector.
      * If no CSS selector is specified, returns all cartesian charts inside the current wrapper.
      * If no matching chart is found, returns an empty array.
@@ -49,6 +59,15 @@ declare module "@cloudscape-design/test-utils-core/dist/selectors" {
      * @returns {PieChartWrapper[]}
      */
     findAllPieHighcharts(selector?: string): MultiElementWrapper<PieChartWrapper>;
+    /**
+     * Returns an array of sankey chart wrappers that matches the specified CSS selector.
+     * If no CSS selector is specified, returns all sankey charts inside the current wrapper.
+     * If no matching chart is found, returns an empty array.
+     *
+     * @param {string} [selector] CSS Selector
+     * @returns {SankeyChartWrapper[]}
+     */
+    findAllSankeyHighcharts(selector?: string): MultiElementWrapper<SankeyChartWrapper>;
   }
 }
 
@@ -58,11 +77,17 @@ ElementWrapper.prototype.findCartesianHighcharts = function (selector) {
 ElementWrapper.prototype.findPieHighcharts = function (selector) {
   return this.findComponent(getComponentSelector(PieChartWrapper, selector), PieChartWrapper);
 };
+ElementWrapper.prototype.findSankeyHighcharts = function (selector) {
+  return this.findComponent(getComponentSelector(SankeyChartWrapper, selector), SankeyChartWrapper);
+};
 ElementWrapper.prototype.findAllCartesianHighcharts = function (selector) {
   return this.findAllComponents(CartesianChartWrapper, selector);
 };
 ElementWrapper.prototype.findAllPieHighcharts = function (selector) {
   return this.findAllComponents(PieChartWrapper, selector);
+};
+ElementWrapper.prototype.findAllSankeyHighcharts = function (selector) {
+  return this.findAllComponents(SankeyChartWrapper, selector);
 };
 
 function getComponentSelector(wrapper: { rootSelector: string }, selector?: string) {

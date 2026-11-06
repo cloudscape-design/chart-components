@@ -125,6 +125,14 @@ export const pieSeriesDataLabels = {
   connectorColor: colorChartsThresholdNeutral,
 };
 
+export const sankeySeries = {
+  nodeWidth: 16,
+  nodePadding: 12,
+  borderWidth: 0,
+  // The links are drawn semi-transparent so that overlapping flows stay readable.
+  linkOpacity: 0.5,
+};
+
 export const dimmedPlotLineOpacity = 0.4;
 
 export const seriesDataLabelsCss: Highcharts.CSSObject = {
@@ -179,7 +187,7 @@ export const focusOutlineOffsets = {
   chart: -1,
   group: 4,
   point: 6,
-  pointByType: { column: 2, pie: 2 } as Record<string, number | undefined>,
+  pointByType: { column: 2, pie: 2, sankey: 2 } as Record<string, number | undefined>,
 };
 
 export const thresholdSeries: Partial<Highcharts.SeriesLineOptions> = {

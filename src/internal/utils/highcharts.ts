@@ -82,6 +82,49 @@ export const getSeriesData = (series: SafeSeries, options: { includeHiddenPoints
 };
 
 /**
+ * Highcharts types do not describe sankey points. A sankey series stores its links in series.data,
+ * and generates one node per link endpoint, stored in series.nodes.
+ * Link points carry from, to, and weight. Node points carry sum, linksTo, and linksFrom.
+ */
+export interface SankeyPoint extends Point {
+  isNode?: boolean;
+  // Highcharts puts the id on a node point itself, including the nodes it derived from the links.
+  id?: string;
+  from?: string;
+  to?: string;
+  weight?: number;
+  sum?: number;
+  linksTo?: SankeyPoint[];
+  linksFrom?: SankeyPoint[];
+  fromNode?: SankeyPoint;
+  toNode?: SankeyPoint;
+}
+
+/**
+ * Reads a point with the sankey fields exposed. The caller must already know that the point
+ * belongs to a sankey series.
+ */
+export function asSankeyPoint(point: SafePoint): SankeyPoint {
+  return point as SankeyPoint;
+}
+
+/**
+ * Returns true for the generated node points of a sankey series, and false for its link points.
+ */
+export function isSankeyNodePoint(point: SafePoint): boolean {
+  return asSankeyPoint(point).isNode === true;
+}
+
+/**
+ * Returns the generated node points of a sankey series. Highcharts creates one node per link
+ * endpoint, so a node the consumer declared but never linked is absent from this array.
+ */
+export function getSankeySeriesNodes(series: SafeSeries): SankeyPoint[] {
+  const nodes = (series as SafeSeries & { nodes?: SankeyPoint[] }).nodes;
+  return Array.isArray(nodes) ? nodes.filter((node) => isPointValid(node)) : [];
+}
+
+/**
  * Returns point's zone safely. The Point.getZone() API can crash on series with no zones,
  * see: https://github.com/highcharts/highcharts/issues/24633.
  *

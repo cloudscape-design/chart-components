@@ -30,6 +30,16 @@ for (const point of getSeriesData(series)) { ... }
 
 The `SafeSeries` type omits `.data` so TypeScript prevents direct access.
 
+### Sankey nodes live outside `series.data`
+
+A sankey series keeps its links in `series.data` and generates one node per link endpoint in `series.nodes`.
+A node the consumer declared but never linked is therefore absent from the rendered chart, and a node cannot
+be hidden on its own, because Highcharts defines no `setVisible` for node points.
+
+`SankeyChart` works around both: it filters the links in React, and it records the full node list in the
+series `custom` options. Read that list with `getSankeyMetadata()` from `src/core/utils`, and reach the
+rendered node points with `getSankeySeriesNodes()` from `src/internal/utils/highcharts`.
+
 
 
 ## Code of Conduct

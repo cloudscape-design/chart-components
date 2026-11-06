@@ -15,7 +15,7 @@ import SegmentedControl from "@cloudscape-design/components/segmented-control";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 
-import { CartesianChartProps, PieChartProps } from "../../lib/components";
+import { CartesianChartProps, PieChartProps, SankeyChartProps } from "../../lib/components";
 import { CoreChartProps } from "../../src/core/interfaces";
 import { useHighcharts } from "./use-highcharts";
 
@@ -84,6 +84,7 @@ export function useChartSettings<SettingsType extends PageSettings = PageSetting
     xrange?: boolean;
     solidgauge?: boolean;
     boost?: boolean;
+    sankey?: boolean;
   } = {},
 ): {
   settings: SettingsType;
@@ -91,6 +92,7 @@ export function useChartSettings<SettingsType extends PageSettings = PageSetting
   chartProps: {
     cartesian: Omit<CartesianChartProps, "series"> & { ref: React.Ref<CartesianChartProps.Ref> };
     pie: Omit<PieChartProps, "series"> & { ref: React.Ref<PieChartProps.Ref> };
+    sankey: Omit<SankeyChartProps, "series"> & { ref: React.Ref<SankeyChartProps.Ref> };
     core: Omit<CoreChartProps, "series" | "options">;
   };
   isEmpty: boolean;
@@ -125,12 +127,14 @@ export function useChartSettings<SettingsType extends PageSettings = PageSetting
 
   const cartesianChartRef = useRef<CartesianChartProps.Ref>(null);
   const pieChartRef = useRef<PieChartProps.Ref>(null);
+  const sankeyChartRef = useRef<SankeyChartProps.Ref>(null);
   const onClearFilter = () => {
     cartesianChartRef.current?.showAllSeries();
     pieChartRef.current?.showAllSegments();
+    sankeyChartRef.current?.showAllNodes();
   };
   const highcharts = settings.useFallback ? null : highchartsLib;
-  const noData: CartesianChartProps.NoDataOptions | PieChartProps.NoDataOptions = {
+  const noData: CartesianChartProps.NoDataOptions | PieChartProps.NoDataOptions | SankeyChartProps.NoDataOptions = {
     statusType: settings.seriesLoading ? "loading" : settings.seriesError ? "error" : "finished",
     empty: (
       <div>
@@ -188,6 +192,13 @@ export function useChartSettings<SettingsType extends PageSettings = PageSetting
       },
       pie: {
         ref: pieChartRef,
+        highcharts,
+        noData,
+        tooltip: { size: settings.tooltipSize },
+        legend,
+      },
+      sankey: {
+        ref: sankeyChartRef,
         highcharts,
         noData,
         tooltip: { size: settings.tooltipSize },

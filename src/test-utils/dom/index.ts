@@ -8,8 +8,9 @@ export { ElementWrapper };
 
 import CartesianChartWrapper from "./cartesian-chart";
 import PieChartWrapper from "./pie-chart";
+import SankeyChartWrapper from "./sankey-chart";
 
-export { CartesianChartWrapper, PieChartWrapper };
+export { CartesianChartWrapper, PieChartWrapper, SankeyChartWrapper };
 
 declare module "@cloudscape-design/test-utils-core/dist/dom" {
   interface ElementWrapper {
@@ -32,6 +33,15 @@ declare module "@cloudscape-design/test-utils-core/dist/dom" {
      */
     findPieHighcharts(selector?: string): PieChartWrapper | null;
     /**
+     * Returns the wrapper of the first sankey chart that matches the specified CSS selector.
+     * If no CSS selector is specified, returns the wrapper of the first sankey chart.
+     * If no matching chart is found, returns `null`.
+     *
+     * @param {string} [selector] CSS Selector
+     * @returns {SankeyChartWrapper | null}
+     */
+    findSankeyHighcharts(selector?: string): SankeyChartWrapper | null;
+    /**
      * Returns an array of cartesian chart wrappers that matches the specified CSS selector.
      * If no CSS selector is specified, returns all cartesian charts inside the current wrapper.
      * If no matching chart is found, returns an empty array.
@@ -49,6 +59,15 @@ declare module "@cloudscape-design/test-utils-core/dist/dom" {
      * @returns {PieChartWrapper[]}
      */
     findAllPieHighcharts(selector?: string): Array<PieChartWrapper>;
+    /**
+     * Returns an array of sankey chart wrappers that matches the specified CSS selector.
+     * If no CSS selector is specified, returns all sankey charts inside the current wrapper.
+     * If no matching chart is found, returns an empty array.
+     *
+     * @param {string} [selector] CSS Selector
+     * @returns {SankeyChartWrapper[]}
+     */
+    findAllSankeyHighcharts(selector?: string): Array<SankeyChartWrapper>;
 
     /**
      * Returns the wrapper of the closest parent CartesianChart for the current element,
@@ -67,6 +86,15 @@ declare module "@cloudscape-design/test-utils-core/dist/dom" {
      * @returns {PieChartWrapper | null}
      */
     findClosestPieHighcharts(): PieChartWrapper | null;
+
+    /**
+     * Returns the wrapper of the closest parent SankeyChart for the current element,
+     * or the element itself if it is a SankeyChart itself.
+     * If no matching SankeyChart is found, returns `null`.
+     *
+     * @returns {SankeyChartWrapper | null}
+     */
+    findClosestSankeyHighcharts(): SankeyChartWrapper | null;
   }
 }
 
@@ -76,17 +104,26 @@ ElementWrapper.prototype.findCartesianHighcharts = function (selector) {
 ElementWrapper.prototype.findPieHighcharts = function (selector) {
   return this.findComponent(getComponentSelector(PieChartWrapper, selector), PieChartWrapper);
 };
+ElementWrapper.prototype.findSankeyHighcharts = function (selector) {
+  return this.findComponent(getComponentSelector(SankeyChartWrapper, selector), SankeyChartWrapper);
+};
 ElementWrapper.prototype.findAllCartesianHighcharts = function (selector) {
   return this.findAllComponents(CartesianChartWrapper, selector);
 };
 ElementWrapper.prototype.findAllPieHighcharts = function (selector) {
   return this.findAllComponents(PieChartWrapper, selector);
 };
+ElementWrapper.prototype.findAllSankeyHighcharts = function (selector) {
+  return this.findAllComponents(SankeyChartWrapper, selector);
+};
 ElementWrapper.prototype.findClosestCartesianHighcharts = function () {
   return this.findClosestComponent(CartesianChartWrapper);
 };
 ElementWrapper.prototype.findClosestPieHighcharts = function () {
   return this.findClosestComponent(PieChartWrapper);
+};
+ElementWrapper.prototype.findClosestSankeyHighcharts = function () {
+  return this.findClosestComponent(SankeyChartWrapper);
 };
 
 function getComponentSelector(wrapper: { rootSelector: string }, selector?: string) {

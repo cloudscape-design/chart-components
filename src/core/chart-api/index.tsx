@@ -13,6 +13,7 @@ import {
   getChartAccessibleDescription,
   getGroupAccessibleDescription,
   getPointAccessibleDescription,
+  isUngroupedSeriesType,
   isXThreshold,
 } from "../utils";
 import { ChartExtraAxisTitles, ReactiveAxisTitlesState } from "./chart-extra-axis-titles";
@@ -457,7 +458,13 @@ export class ChartAPI {
     { isApiCall, overrideTooltipLock }: { isApiCall: boolean; overrideTooltipLock?: boolean },
   ) {
     const point = Array.isArray(target) ? null : target;
-    const group = Array.isArray(target) ? target : this.context.derived.getPointsByX(target.x);
+    // Pie and sankey charts have no groups, and their sankey nodes are not part of the x-grouped points at
+    // all. A hovered point of such a chart is its own group, so the tooltip describes exactly that point.
+    const group = Array.isArray(target)
+      ? target
+      : isUngroupedSeriesType(target.series.type)
+        ? [target]
+        : this.context.derived.getPointsByX(target.x);
 
     if (!this.isTooltipPinned) {
       // Update Highcharts elements state.
