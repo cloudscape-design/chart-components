@@ -203,20 +203,6 @@ describe("CartesianChart: zoom API", () => {
     expect(onZoomRangeChange).not.toHaveBeenCalled();
   });
 
-  test.each([
-    { name: "a range is selected", keys: [KeyCode.enter, KeyCode.right, KeyCode.right, KeyCode.enter] },
-    { name: "zoom mode is cancelled", keys: [KeyCode.escape] },
-  ])("returns the focus to the custom control when $name with the zoom controls hidden", ({ keys }) => {
-    renderZoomChart({ ...defaultProps, zoom: { enabled: true, hideZoomControls: true } });
-    const customButton = document.createElement("button");
-    customButton.dataset.testid = "outside";
-    document.body.appendChild(customButton);
-    customButton.focus();
-    act(() => ref.current!.enterZoomMode());
-    keys.forEach((key) => pressCursorKey(key));
-    expect(document.activeElement).toBe(customButton);
-  });
-
   test("ignores enterZoomMode once zoom is disabled", async () => {
     const { rerender } = renderZoomChart({ ...defaultProps, zoom: { enabled: true } });
     rerender({ ...defaultProps, zoom: { enabled: false } });

@@ -39,8 +39,6 @@ export function useChartI18n({
 }): ChartLabels {
   const i18n = useInternalI18n("[charts]");
   const i18nPie = useInternalI18n("pie-chart");
-  // The disabled reason is not part of the typed "[charts]" namespace of the components package yet.
-  const i18nUntyped = i18n as unknown as (key: string, provided: undefined | string) => undefined | string;
   const valueText = (
     key: "i18nStrings.zoomModeEnteredAnnouncementText" | "i18nStrings.zoomStartPointAnnouncementText",
     provided?: (value: string) => string,
@@ -59,10 +57,7 @@ export function useChartI18n({
     chartYAxisLabel: i18n("i18nStrings.yAxisAriaRoleDescription", i18nStrings?.yAxisRoleDescription),
     chartSegmentLabel: i18nPie("i18nStrings.segmentAriaRoleDescription", i18nStrings?.segmentRoleDescription),
     enterZoomModeButtonText: i18n("i18nStrings.enterZoomModeButtonText", i18nStrings?.enterZoomModeButtonText),
-    zoomButtonDisabledReason: i18nUntyped(
-      "i18nStrings.zoomButtonDisabledReason",
-      i18nStrings?.zoomButtonDisabledReason,
-    ),
+    zoomButtonDisabledReason: i18n("i18nStrings.zoomButtonDisabledReason", i18nStrings?.zoomButtonDisabledReason),
     resetZoomButtonText: i18n("i18nStrings.resetZoomButtonText", i18nStrings?.resetZoomButtonText),
     resetZoomButtonAriaLabel: i18n("i18nStrings.resetZoomButtonAriaLabel", i18nStrings?.resetZoomButtonAriaLabel),
     zoomControlsAriaLabel: i18n("i18nStrings.zoomControlsAriaLabel", i18nStrings?.zoomControlsAriaLabel),
