@@ -118,7 +118,7 @@ export function dispatchPointer(type: string, value: number, offset = 0, init: P
 }
 
 export function getCursorLeft() {
-  return parseFloat(getOverlay().cursor.style.left);
+  return parseFloat((getOverlay().cursor.firstElementChild as HTMLElement).style.left);
 }
 
 export function seriesOfLength(count: number): ZoomTestSeries {

@@ -57,6 +57,18 @@ describe("CoreChart: zoom selection, keyboard interaction", () => {
     expect(document.body).toHaveAttribute("data-awsui-focus-visible", "true");
   });
 
+  test("keeps the focused cursor in place over the plot while its line moves", () => {
+    renderZoomChart({ zoom: { enabled: true } });
+    enterZoomMode();
+    const cursor = getChart().findZoomCursor()!.getElement() as HTMLElement;
+    const { left, width } = cursor.style;
+    const lineLeft = getCursorLeft();
+    pressCursorKey(KeyCode.right, 2);
+    expect(cursor.style.left).toBe(left);
+    expect(cursor.style.width).toBe(width);
+    expect(getCursorLeft()).toBeGreaterThan(lineLeft);
+  });
+
   test("moves the cursor to the range edges with Home and End", () => {
     renderZoomChart({ zoom: { enabled: true } });
     enterZoomMode();

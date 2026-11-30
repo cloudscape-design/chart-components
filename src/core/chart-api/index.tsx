@@ -207,6 +207,7 @@ export class ChartAPI {
 
   public onZoomPropsChange = () => this.chartExtraZoom.onZoomPropsChange();
   public setZoomCursor = this.chartExtraZoom.setCursor;
+  public setZoomCursorLine = this.chartExtraZoom.setCursorLine;
   public setZoomControls = this.chartExtraZoom.setControls;
   public onZoomCursorKeyDown = this.chartExtraZoom.onCursorKeyDown;
   public onZoomBlur = this.chartExtraZoom.onBlur;

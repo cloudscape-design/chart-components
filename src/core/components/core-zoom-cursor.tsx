@@ -20,6 +20,8 @@ export function ChartZoomCursor({ api, labels, inverted }: { api: ChartAPI; labe
       className={clsx(styles["chart-zoom-cursor"], testClasses["zoom-cursor"])}
       onKeyDown={api.onZoomCursorKeyDown}
       onBlur={api.onZoomBlur}
-    />
+    >
+      <div ref={api.setZoomCursorLine} className={styles["chart-zoom-cursor-line"]} />
+    </div>
   );
 }

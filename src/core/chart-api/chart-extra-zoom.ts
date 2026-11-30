@@ -68,6 +68,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   private pressClickPending = false;
   private container: null | HTMLElement = null;
   private cursorElement: null | HTMLElement = null;
+  private cursorLineElement: null | HTMLElement = null;
   private controlsElement: null | HTMLElement = null;
   private zoomButton: null | FocusableControl = null;
   private resetButton: null | FocusableControl = null;
@@ -95,6 +96,10 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
 
   public setCursor = (element: null | HTMLElement) => {
     this.cursorElement = element;
+  };
+
+  public setCursorLine = (element: null | HTMLElement) => {
+    this.cursorLineElement = element;
   };
 
   public setControls = (element: null | HTMLElement) => {
@@ -479,7 +484,9 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     const cursorValue = values[drag ? drag.currentIndex : mode.cursorIndex];
     const anchorIndex = drag ? drag.startIndex : mode.type === "pendingSecondInput" ? mode.startIndex : null;
     const anchorValue = anchorIndex === null ? null : values[anchorIndex];
-    applyRect(this.cursorElement, getDividerRect(chart, xAxis, cursorValue), origin);
+    const plot = { x: chart.plotLeft, y: chart.plotTop, width: chart.plotWidth, height: chart.plotHeight };
+    applyRect(this.cursorElement, plot, origin);
+    applyRect(this.cursorLineElement, getDividerRect(chart, xAxis, cursorValue), { left: -plot.x, top: -plot.y });
     this.drawSelection(chart, xAxis, anchorValue, cursorValue);
     const cursor = this.cursorElement;
     if (cursor) {
@@ -525,8 +532,10 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     this.selectionBand.hide();
     this.selectionStart.hide();
     this.selectionEnd.hide();
-    if (this.cursorElement) {
-      this.cursorElement.style.visibility = "hidden";
+    for (const element of [this.cursorElement, this.cursorLineElement]) {
+      if (element) {
+        element.style.visibility = "hidden";
+      }
     }
   }
 
