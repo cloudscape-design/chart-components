@@ -67,6 +67,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   // the consumer's click handler.
   private pressClickPending = false;
   private container: null | HTMLElement = null;
+  // Only the line moves, as screen readers keep their focus box where the focused cursor was when it got the focus.
   private cursorElement: null | HTMLElement = null;
   private cursorLineElement: null | HTMLElement = null;
   private controlsElement: null | HTMLElement = null;
