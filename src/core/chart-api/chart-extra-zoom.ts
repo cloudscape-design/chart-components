@@ -238,6 +238,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
         this.dispatch({ type: "commit" });
         break;
       case KeyCode.escape:
+        event.stopPropagation();
         this.exitZoomMode("escape");
         break;
       default:
@@ -245,9 +246,6 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     }
     if (handled) {
       event.preventDefault();
-    }
-    if (event.keyCode === KeyCode.escape) {
-      event.stopPropagation();
     }
   };
 
