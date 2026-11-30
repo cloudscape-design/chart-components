@@ -240,6 +240,8 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     }
     if (handled) {
       event.preventDefault();
+    }
+    if (event.keyCode === KeyCode.escape) {
       event.stopPropagation();
     }
   };

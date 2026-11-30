@@ -233,20 +233,24 @@ describe("CoreChart: zoom selection, focus and keyboard containment", () => {
     expect(document.activeElement).toBe(getChart().findZoomButton()!.getElement());
   });
 
-  test("keeps the keys the cursor handles from reaching the page", () => {
+  test("marks the keys the cursor handles as handled, and keeps Escape from reaching the page", () => {
     renderZoomChart({ zoom: { enabled: true } });
-    const onPageKeyDown = vi.fn();
+    const onPageKeyDown = vi.fn((event: KeyboardEvent) => event.defaultPrevented);
     document.addEventListener("keydown", onPageKeyDown);
     try {
       enterZoomMode();
-      for (const keyCode of [KeyCode.right, KeyCode.pageUp, KeyCode.end, KeyCode.enter, KeyCode.escape]) {
+      for (const keyCode of [KeyCode.right, KeyCode.pageUp, KeyCode.end, KeyCode.enter]) {
         pressCursorKey(keyCode);
       }
-      expect(onPageKeyDown).not.toHaveBeenCalled();
+      expect(onPageKeyDown.mock.results.map((result) => result.value)).toEqual([true, true, true, true]);
+
+      pressCursorKey(KeyCode.escape);
+      expect(onPageKeyDown).toHaveBeenCalledTimes(4);
 
       enterZoomMode();
       pressCursorKey(KeyCode.tab);
-      expect(onPageKeyDown).toHaveBeenCalledTimes(1);
+      expect(onPageKeyDown).toHaveBeenCalledTimes(5);
+      expect(onPageKeyDown.mock.results[4].value).toBe(false);
     } finally {
       document.removeEventListener("keydown", onPageKeyDown);
     }

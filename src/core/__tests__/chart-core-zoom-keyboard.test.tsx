@@ -46,6 +46,17 @@ describe("CoreChart: zoom selection, keyboard interaction", () => {
     );
   });
 
+  test("shows the focus ring on the cursor when zoom mode is entered with the mouse and moved with the keyboard", () => {
+    renderZoomChart({ zoom: { enabled: true } });
+    getChart()
+      .findZoomButton()!
+      .fireEvent(new MouseEvent("mousedown", { bubbles: true }));
+    enterZoomMode();
+    expect(document.body).not.toHaveAttribute("data-awsui-focus-visible");
+    pressCursorKey(KeyCode.right);
+    expect(document.body).toHaveAttribute("data-awsui-focus-visible", "true");
+  });
+
   test("moves the cursor to the range edges with Home and End", () => {
     renderZoomChart({ zoom: { enabled: true } });
     enterZoomMode();
