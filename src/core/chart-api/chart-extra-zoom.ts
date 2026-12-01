@@ -438,7 +438,6 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     if (!extremes || !xAxis) {
       return;
     }
-    // The plot shows the zoomed range plus the padding Highcharts adds around columns, so the borders sit on its edges.
     const { plotLeft, plotTop, plotWidth, plotHeight } = chart;
     const right = plotLeft + plotWidth;
     const bottom = plotTop + plotHeight;
