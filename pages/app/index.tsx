@@ -27,17 +27,6 @@ import { pages, pagesMap } from "./pages";
 
 import "@cloudscape-design/global-styles/index.css";
 
-// The disabled reason of the zoom button is not yet published in the components package.
-const zoomMessages = {
-  "cloudscape-design-components": {
-    en: {
-      "[charts]": {
-        "i18nStrings.zoomButtonDisabledReason": "There is no narrower range to zoom into",
-      },
-    },
-  },
-};
-
 function applyModes(params: AppUrlParams, target?: Element) {
   applyMode(params.mode as Mode, target);
   applyDensity(params.density as Density, target);
@@ -67,7 +56,7 @@ function AppBody() {
     </>
   );
   return urlParams.i18n ? (
-    <I18nProvider locale="en" messages={[enMessages, zoomMessages]}>
+    <I18nProvider locale="en" messages={[enMessages]}>
       {routes}
     </I18nProvider>
   ) : (

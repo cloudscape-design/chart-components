@@ -207,6 +207,7 @@ export class ChartAPI {
 
   public onZoomPropsChange = () => this.chartExtraZoom.onZoomPropsChange();
   public setZoomCursor = this.chartExtraZoom.setCursor;
+  public setZoomCursorLine = this.chartExtraZoom.setCursorLine;
   public setZoomControls = this.chartExtraZoom.setControls;
   public onZoomCursorKeyDown = this.chartExtraZoom.onCursorKeyDown;
   public onZoomBlur = this.chartExtraZoom.onBlur;
@@ -285,6 +286,9 @@ export class ChartAPI {
       highlightChartPoint: (point: Highcharts.Point) => this.highlightChartPoint(point, { isApiCall: true }),
       highlightChartGroup: (group: readonly Highcharts.Point[]) => this.highlightChartGroup(group, { isApiCall: true }),
       clearChartHighlight: () => this.clearChartHighlight({ isApiCall: true }),
+      enterZoomMode: () => this.enterZoomMode(),
+      exitZoomMode: () => this.exitZoomMode(),
+      resetZoom: () => this.resetZoom(),
     };
   }
 
