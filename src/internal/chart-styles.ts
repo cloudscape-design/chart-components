@@ -5,7 +5,6 @@ import type Highcharts from "highcharts";
 
 import {
   colorBackgroundContainerContent,
-  colorBackgroundItemSelected,
   colorBackgroundToggleButtonNormalPressed,
   colorBorderItemSelected,
   colorChartsLineTick,
@@ -155,12 +154,6 @@ export const cursorLine = {
 };
 
 export const zoomDividerThickness = 1;
-
-export const zoomRangeBand = {
-  fill: colorBackgroundItemSelected,
-  zIndex: 0,
-  "pointer-events": "none",
-};
 
 export const zoomRangeBorders = {
   stroke: colorBorderItemSelected,

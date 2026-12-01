@@ -44,7 +44,7 @@ describe("CoreChart: zoom selection, overlay", () => {
     for (const element of [band, startDivider, cursor]) {
       expect(isVisible(element)).toBe(false);
     }
-    expect(isVisible(findZoomSvg("zoom-range"))).toBe(zoomed);
+    expect(isVisible(findZoomSvg("zoom-range-borders"))).toBe(zoomed);
   });
 
   test("shows the cursor while selecting, and the band once the start point is set", () => {

@@ -7,12 +7,14 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { KeyCode } from "@cloudscape-design/component-toolkit/internal";
 
 import "@cloudscape-design/components/test-utils/dom";
-import { createChartWrapper as getChart, getXExtremes } from "./common";
+import { createChartWrapper as getChart, getCurrentChart, getXExtremes } from "./common";
 import { stubPlotGeometry } from "./plot-geometry";
 import {
   dispatchPointer,
   enterZoomMode,
+  findZoomSvg,
   getZoomRangeAffordance,
+  isVisible,
   keyboardZoomToIndexes,
   onZoomRangeChange,
   pressCursorKey,
@@ -67,7 +69,6 @@ describe("CoreChart: zoom selection, controls", () => {
     expect(getZoomRangeAffordance().present).toBe(false);
 
     keyboardZoomToIndexes(1, 3);
-    expect(getZoomRangeAffordance().band).toEqual({ from: 1, to: 3 });
     expect(getZoomRangeAffordance().boundaries).toEqual([1, 3]);
 
     onZoomRangeChange.mockReset();
@@ -77,19 +78,45 @@ describe("CoreChart: zoom selection, controls", () => {
     expect(onZoomRangeChange).toHaveBeenCalledWith(expect.objectContaining({ detail: { zoomRange: null } }));
   });
 
+  test("marks the zoomed columns with borders on the plot edges, past the padding around them", () => {
+    renderZoomChart({
+      zoom: { enabled: true },
+      series: [{ type: "column", name: "Column", data: [10, 20, 30, 25, 40] }],
+    });
+    enterZoomMode();
+    pressCursorKey(KeyCode.right);
+    pressCursorKey(KeyCode.enter);
+    pressCursorKey(KeyCode.right, 2);
+    const chart = getCurrentChart();
+    const selection = findZoomSvg("zoom-selection")!;
+    const selectionStart = Number(selection.getAttribute("x"));
+    const selectionEnd = selectionStart + Number(selection.getAttribute("width"));
+    expect(chart.xAxis[0].toValue(selectionStart)).toBeCloseTo(1);
+    expect(chart.xAxis[0].toValue(selectionEnd)).toBeCloseTo(3);
+
+    pressCursorKey(KeyCode.enter);
+    expect(isVisible(selection)).toBe(false);
+    const plotEdges = [chart.plotLeft, chart.plotLeft + chart.plotWidth].map((pixel) => chart.xAxis[0].toValue(pixel));
+    const [from, to] = getZoomRangeAffordance().boundaries!;
+    expect(from).toBeCloseTo(plotEdges[0]);
+    expect(to).toBeCloseTo(plotEdges[1]);
+    expect(from).toBeLessThan(1);
+    expect(to).toBeGreaterThan(3);
+  });
+
   test("keeps marking the zoomed range while zooming in again", () => {
     renderZoomChart({ zoom: { enabled: true } });
     keyboardZoomToIndexes(1, 3);
     enterZoomMode();
     expect(getChart().findResetZoomButton()).toBe(null);
     expect(getXExtremes()).toEqual({ min: 1, max: 3 });
-    expect(getZoomRangeAffordance().band).toEqual({ from: 1, to: 3 });
+    expect(getZoomRangeAffordance().boundaries).toEqual([1, 3]);
 
     pressCursorKey(KeyCode.right);
     pressCursorKey(KeyCode.enter);
     pressCursorKey(KeyCode.right);
     pressCursorKey(KeyCode.enter);
-    expect(getZoomRangeAffordance().band).toEqual({ from: 2, to: 3 });
+    expect(getZoomRangeAffordance().boundaries).toEqual([2, 3]);
   });
 
   test("asks the consumer to apply a selected range when the range is controlled", () => {

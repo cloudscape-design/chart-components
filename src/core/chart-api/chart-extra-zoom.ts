@@ -73,7 +73,6 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   private controlsElement: null | HTMLElement = null;
   private zoomButton: null | FocusableControl = null;
   private resetButton: null | FocusableControl = null;
-  private rangeBand = new SVGRendererSingle();
   private rangeBorders = new SVGRendererSingle();
   private selectionBand = new SVGRendererSingle();
   private selectionStart = new SVGRendererSingle();
@@ -152,7 +151,6 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     container?.ownerDocument.removeEventListener("pointerup", this.onDocumentPointerUp);
     container?.ownerDocument.removeEventListener("pointercancel", this.onDocumentPointerCancel);
     this.container = null;
-    this.rangeBand.destroy();
     this.rangeBorders.destroy();
     this.selectionBand.destroy();
     this.selectionStart.destroy();
@@ -430,33 +428,25 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     }
   }
 
-  // Marks the zoomed range on the plot with a tinted band and a border at each end.
+  // Marks the zoomed range with a border at each end of the plot.
   private drawRange(chart: SafeChart) {
     const extremes = this.getExtremes();
     const xAxis = chart.xAxis?.[0];
     // Hiding first destroys elements that belong to a chart instance Highcharts has replaced, so that they are drawn
     // again on the current one, like the tooltip cursor.
-    this.rangeBand.hide();
     this.rangeBorders.hide();
     if (!extremes || !xAxis) {
       return;
     }
-    // In an inverted chart the x-axis runs vertically, so the band and the borders span the plot horizontally.
+    // The plot shows the zoomed range plus the padding Highcharts adds around columns, so the borders sit on its edges.
     const { plotLeft, plotTop, plotWidth, plotHeight } = chart;
-    const from = valueToPixel(xAxis, extremes.min);
-    const to = valueToPixel(xAxis, extremes.max);
-    const border = (pixel: number) =>
-      isXAxisHorizontal(xAxis)
-        ? `M ${pixel} ${plotTop} L ${pixel} ${plotTop + plotHeight}`
-        : `M ${plotLeft} ${pixel} L ${plotLeft + plotWidth} ${pixel}`;
-    this.rangeBand.rect(chart.renderer, {
-      ...Styles.zoomRangeBand,
-      ...getBandRect(chart, xAxis, extremes.min, extremes.max),
-      class: testClasses["zoom-range"],
-    });
+    const right = plotLeft + plotWidth;
+    const bottom = plotTop + plotHeight;
     this.rangeBorders.path(chart.renderer, {
       ...Styles.zoomRangeBorders,
-      d: `${border(from)} ${border(to)}`,
+      d: isXAxisHorizontal(xAxis)
+        ? `M ${plotLeft} ${plotTop} L ${plotLeft} ${bottom} M ${right} ${plotTop} L ${right} ${bottom}`
+        : `M ${plotLeft} ${plotTop} L ${right} ${plotTop} M ${plotLeft} ${bottom} L ${right} ${bottom}`,
       class: testClasses["zoom-range-borders"],
     });
   }
