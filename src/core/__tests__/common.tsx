@@ -3,6 +3,8 @@
 
 import { act, useState } from "react";
 import { fireEvent, render } from "@testing-library/react";
+import highcharts from "highcharts";
+import { vi } from "vitest";
 
 import "@cloudscape-design/components/test-utils/dom";
 import { CoreChartProps } from "../../../lib/components/core/interfaces";
@@ -20,6 +22,7 @@ export class ExtendedTestWrapper extends CoreChartWrapper {
 
 export function StatefulChart(props: CoreChartProps) {
   const [visibleItems, setVisibleItems] = useState<readonly string[]>(props.visibleItems ?? []);
+  const [zoomRange, setZoomRange] = useState(props.zoomRange);
   return (
     <CoreChart
       {...props}
@@ -28,6 +31,11 @@ export function StatefulChart(props: CoreChartProps) {
         const visibleItems = detail.items.filter((i) => i.visible).map((i) => i.id);
         setVisibleItems(visibleItems);
         fireNonCancelableEvent(props.onVisibleItemsChange, detail);
+      }}
+      zoomRange={zoomRange}
+      onZoomRangeChange={({ detail }) => {
+        setZoomRange(detail.zoomRange);
+        fireNonCancelableEvent(props.onZoomRangeChange, detail);
       }}
     />
   );
@@ -38,7 +46,10 @@ export type CoreChartTestProps = Partial<CoreChartProps> & {
   i18nProvider?: Record<string, Record<string, string>>;
 };
 
-export function renderChart({ i18nProvider, ...props }: CoreChartTestProps, Component = CoreChart) {
+export function renderChart(
+  { i18nProvider, ...props }: CoreChartTestProps,
+  Component: React.ComponentType<CoreChartProps> = CoreChart,
+) {
   const ComponentWrapper = (props: CoreChartProps) => {
     return i18nProvider ? (
       <TestI18nProvider messages={i18nProvider}>
@@ -112,4 +123,31 @@ export function hoverSecondaryLegendItem(index: number, wrapper: ExtendedTestWra
   act(() => {
     fireEvent.mouseOver(wrapper.findLegend({ axisId: "secondary" })!.findItems()[index].getElement());
   });
+}
+
+export function getCurrentChart() {
+  return [...highcharts.charts].reverse().find((c) => c)!;
+}
+
+export function getXExtremes() {
+  const { min, max } = getCurrentChart().xAxis[0].getExtremes();
+  return { min, max };
+}
+
+export function renderInRtl() {
+  const getComputedStyle = window.getComputedStyle;
+  vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudoElement) => {
+    const style = getComputedStyle(element, pseudoElement);
+    return new Proxy(style, {
+      get: (target, property) => (property === "direction" ? "rtl" : Reflect.get(target, property, target)),
+    });
+  });
+}
+
+export function focusOutsideChart() {
+  const button = document.createElement("button");
+  button.setAttribute("data-testid", "outside");
+  document.body.appendChild(button);
+  act(() => button.focus());
+  return button;
 }

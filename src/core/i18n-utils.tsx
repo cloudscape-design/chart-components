@@ -14,6 +14,18 @@ export interface ChartLabels {
   chartYAxisLabel?: string;
   chartSegmentLabel?: string;
   itemMarkerLabel?: (status?: ChartSeriesMarkerStatus) => string | undefined;
+  enterZoomModeButtonText?: string;
+  zoomButtonDisabledReason?: string;
+  resetZoomButtonText?: string;
+  resetZoomButtonAriaLabel?: string;
+  zoomControlsAriaLabel?: string;
+  zoomCursorAriaLabel?: string;
+  zoomModeEnteredAnnouncementText?: (value: string) => string;
+  zoomStartPointAnnouncementText?: (value: string) => string;
+  zoomRangeChangeAnnouncementText?: (startValue: string, endValue: string) => string;
+  zoomSelectionAnnouncementText?: (startValue: string, endValue: string) => string;
+  zoomModeExitedAnnouncementText?: string;
+  zoomResetAnnouncementText?: string;
 }
 
 export function useChartI18n({
@@ -27,6 +39,14 @@ export function useChartI18n({
 }): ChartLabels {
   const i18n = useInternalI18n("[charts]");
   const i18nPie = useInternalI18n("pie-chart");
+  const valueText = (
+    key: "i18nStrings.zoomModeEnteredAnnouncementText" | "i18nStrings.zoomStartPointAnnouncementText",
+    provided?: (value: string) => string,
+  ) => i18n(key, provided, (format) => (value: string) => format({ value }));
+  const rangeText = (
+    key: "i18nStrings.zoomRangeChangeAnnouncementText" | "i18nStrings.zoomSelectionAnnouncementText",
+    provided?: (startValue: string, endValue: string) => string,
+  ) => i18n(key, provided, (format) => (startValue: string, endValue: string) => format({ startValue, endValue }));
   return {
     chartLabel: ariaLabel,
     chartDescription: ariaDescription,
@@ -36,6 +56,33 @@ export function useChartI18n({
     chartXAxisLabel: i18n("i18nStrings.xAxisAriaRoleDescription", i18nStrings?.xAxisRoleDescription),
     chartYAxisLabel: i18n("i18nStrings.yAxisAriaRoleDescription", i18nStrings?.yAxisRoleDescription),
     chartSegmentLabel: i18nPie("i18nStrings.segmentAriaRoleDescription", i18nStrings?.segmentRoleDescription),
+    enterZoomModeButtonText: i18n("i18nStrings.enterZoomModeButtonText", i18nStrings?.enterZoomModeButtonText),
+    zoomButtonDisabledReason: i18n("i18nStrings.zoomButtonDisabledReason", i18nStrings?.zoomButtonDisabledReason),
+    resetZoomButtonText: i18n("i18nStrings.resetZoomButtonText", i18nStrings?.resetZoomButtonText),
+    resetZoomButtonAriaLabel: i18n("i18nStrings.resetZoomButtonAriaLabel", i18nStrings?.resetZoomButtonAriaLabel),
+    zoomControlsAriaLabel: i18n("i18nStrings.zoomControlsAriaLabel", i18nStrings?.zoomControlsAriaLabel),
+    zoomCursorAriaLabel: i18n("i18nStrings.zoomCursorAriaLabel", i18nStrings?.zoomCursorAriaLabel),
+    zoomModeEnteredAnnouncementText: valueText(
+      "i18nStrings.zoomModeEnteredAnnouncementText",
+      i18nStrings?.zoomModeEnteredAnnouncementText,
+    ),
+    zoomStartPointAnnouncementText: valueText(
+      "i18nStrings.zoomStartPointAnnouncementText",
+      i18nStrings?.zoomStartPointAnnouncementText,
+    ),
+    zoomRangeChangeAnnouncementText: rangeText(
+      "i18nStrings.zoomRangeChangeAnnouncementText",
+      i18nStrings?.zoomRangeChangeAnnouncementText,
+    ),
+    zoomSelectionAnnouncementText: rangeText(
+      "i18nStrings.zoomSelectionAnnouncementText",
+      i18nStrings?.zoomSelectionAnnouncementText,
+    ),
+    zoomModeExitedAnnouncementText: i18n(
+      "i18nStrings.zoomModeExitedAnnouncementText",
+      i18nStrings?.zoomModeExitedAnnouncementText,
+    ),
+    zoomResetAnnouncementText: i18n("i18nStrings.zoomResetAnnouncementText", i18nStrings?.zoomResetAnnouncementText),
     itemMarkerLabel: (status = "default") => {
       switch (status) {
         case "warning":

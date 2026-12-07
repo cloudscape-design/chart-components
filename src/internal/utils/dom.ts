@@ -52,9 +52,15 @@ function getScrollParent(element: HTMLElement): HTMLElement | null {
     node !== null && node !== element.ownerDocument.body;
     node = node.parentElement
   ) {
-    const overflow = getComputedStyle(node).overflow;
+    const { overflow, position } = getComputedStyle(node);
     if (overflow !== "visible" && overflow !== "hidden") {
       return node;
+    }
+    // Stop at an absolutely or fixed positioned ancestor, such as the tooltip popover. A scroll container
+    // outside of it, such as an app layout's scrollable content area, would scroll the page around the
+    // popover instead of the popover's own content.
+    if (position === "absolute" || position === "fixed") {
+      return null;
     }
   }
   return null;

@@ -5,6 +5,8 @@ import type Highcharts from "highcharts";
 
 import {
   colorBackgroundContainerContent,
+  colorBackgroundToggleButtonNormalPressed,
+  colorBorderItemSelected,
   colorChartsLineTick,
   colorChartsPaletteCategorical1,
   colorChartsPaletteCategorical2,
@@ -147,6 +149,28 @@ export const navigationFocusOutline = {
 
 export const cursorLine = {
   fill: colorChartsLineTick,
+  zIndex: 5,
+  "pointer-events": "none",
+};
+
+export const zoomDividerThickness = 1;
+
+export const zoomRangeBorders = {
+  stroke: colorBorderItemSelected,
+  "stroke-width": 1,
+  zIndex: 3,
+  "pointer-events": "none",
+};
+
+export const zoomSelectionBand = {
+  fill: colorBackgroundToggleButtonNormalPressed,
+  opacity: 0.5,
+  zIndex: 4,
+  "pointer-events": "none",
+};
+
+export const zoomSelectionDivider = {
+  fill: colorBorderItemSelected,
   zIndex: 5,
   "pointer-events": "none",
 };
