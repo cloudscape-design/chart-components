@@ -118,7 +118,7 @@ export function dispatchPointer(type: string, value: number, offset = 0, init: P
 }
 
 export function getCursorLeft() {
-  return parseFloat(getOverlay().cursor.style.left);
+  return parseFloat((getOverlay().cursor.firstElementChild as HTMLElement).style.left);
 }
 
 export function seriesOfLength(count: number): ZoomTestSeries {
@@ -147,18 +147,13 @@ export function findZoomSvg(className: string): null | SVGElement {
   return getChart().getElement().querySelector(`.${testClasses[className]}`);
 }
 
-// The zoomed range is marked with a band and a border at each end, drawn on the plot and read back as x values.
+// The zoomed range is marked with a border at each end, drawn on the plot and read back as x values.
 export function getZoomRangeAffordance() {
   const xAxis = getCurrentChart().xAxis[0];
-  const band = findZoomSvg("zoom-range");
   const borders = findZoomSvg("zoom-range-borders");
   const toValue = (pixel: number) => Math.round(xAxis.toValue(pixel) * 1000) / 1000;
   return {
-    present: !!band && !!borders,
-    band: band && {
-      from: toValue(Number(band.getAttribute("x"))),
-      to: toValue(Number(band.getAttribute("x")) + Number(band.getAttribute("width"))),
-    },
+    present: !!borders,
     boundaries:
       borders &&
       (borders.getAttribute("d") ?? "")

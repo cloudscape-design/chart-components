@@ -9,7 +9,6 @@ import { KeyCode } from "@cloudscape-design/component-toolkit/internal";
 
 import "highcharts/highcharts-more";
 import { CoreChartProps } from "../../../lib/components/core/interfaces";
-import { ZoomRange } from "../../../lib/components/core/internal-interfaces";
 import { getSeriesData } from "../../../lib/components/internal/utils/highcharts";
 import {
   CoreChartTestProps,
@@ -64,7 +63,7 @@ const defaultProps: CoreChartTestProps = {
   zoom: { enabled: true },
 };
 
-const zoomedRange: ZoomRange = { x: { startValue: 1, endValue: 3 } };
+const zoomedRange: CoreChartProps.ZoomRange = { x: { startValue: 1, endValue: 3 } };
 const onZoomRangeChange = vi.fn();
 
 afterEach(() => {
@@ -87,7 +86,6 @@ describe("CoreChart: zoom range", () => {
 
     rerender({ ...defaultProps, zoomRange: zoomedRange, onZoomRangeChange });
     expect(getXExtremes()).toEqual({ min: 1, max: 3 });
-    expect(getZoomRangeAffordance().band).toEqual({ from: 1, to: 3 });
     expect(getZoomRangeAffordance().boundaries).toEqual([1, 3]);
     expect(wrapper.findResetZoomButton()!.getElement()).toHaveTextContent("Reset");
 
@@ -100,7 +98,7 @@ describe("CoreChart: zoom range", () => {
   test("normalizes a zoom range given from the higher to the lower value", () => {
     renderChart({ ...defaultProps, zoomRange: { x: { startValue: 3, endValue: 1 } } });
     expect(getXExtremes()).toEqual({ min: 1, max: 3 });
-    expect(getZoomRangeAffordance().band).toEqual({ from: 1, to: 3 });
+    expect(getZoomRangeAffordance().boundaries).toEqual([1, 3]);
   });
 
   test("allows a zoom range of two adjacent points without explicit axis bounds", () => {
@@ -137,12 +135,12 @@ describe("CoreChart: zoom range", () => {
     expect(getXExtremes()).toEqual({ min: 1, max: 3 });
 
     rerender({ ...defaultProps, options: { series, xAxis: [] }, zoomRange: zoomedRange, onZoomRangeChange });
-    expect(findZoomSvg("zoom-range")).toBe(null);
+    expect(findZoomSvg("zoom-range-borders")).toBe(null);
     expect(wrapper.findResetZoomButton()).toBe(null);
 
     rerender({ ...defaultProps, zoomRange: zoomedRange, onZoomRangeChange });
     expect(getXExtremes()).toEqual({ min: 1, max: 3 });
-    expect(getZoomRangeAffordance().band).toEqual({ from: 1, to: 3 });
+    expect(getZoomRangeAffordance().boundaries).toEqual([1, 3]);
     expect(wrapper.findResetZoomButton()).not.toBe(null);
   });
 
@@ -185,7 +183,7 @@ describe("CoreChart: zoom range", () => {
       zoom: { enabled: true, hideZoomControls: true },
       zoomRange: { x: { startValue: 1, endValue: 3 } },
     });
-    expect(findZoomSvg("zoom-range")).not.toBe(null);
+    expect(findZoomSvg("zoom-range-borders")).not.toBe(null);
   });
 
   test("keeps the x-axis minRange declared by the consumer", () => {

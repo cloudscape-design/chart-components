@@ -144,7 +144,6 @@ $side-legend-max-inline-size: 30%;
 .chart-zoom-cursor {
   position: absolute;
   visibility: hidden;
-  background-color: cs.$color-border-item-selected;
   pointer-events: none;
 
   &:focus {
@@ -152,7 +151,14 @@ $side-legend-max-inline-size: 30%;
   }
 
   @include focus-visible.when-visible {
-    @include styles.focus-highlight(cs.$space-static-xxs);
-    position: absolute;
+    .chart-zoom-cursor-line {
+      @include styles.focus-highlight(cs.$space-static-xxs);
+      position: absolute;
+    }
   }
+}
+
+.chart-zoom-cursor-line {
+  position: absolute;
+  background-color: cs.$color-border-item-selected;
 }

@@ -15,6 +15,7 @@ import {
   enterZoomMode,
   findZoomSvg,
   getCursorAttributes,
+  getCursorLeft,
   getOverlay,
   isVisible,
   keyboardZoomToIndexes,
@@ -43,7 +44,7 @@ describe("CoreChart: zoom selection, overlay", () => {
     for (const element of [band, startDivider, cursor]) {
       expect(isVisible(element)).toBe(false);
     }
-    expect(isVisible(findZoomSvg("zoom-range"))).toBe(zoomed);
+    expect(isVisible(findZoomSvg("zoom-range-borders"))).toBe(zoomed);
   });
 
   test("shows the cursor while selecting, and the band once the start point is set", () => {
@@ -312,9 +313,9 @@ describe("CoreChart: zoom selection, pointer interaction", () => {
   test("moves the cursor with the pointer hovering the plot in zoom mode", () => {
     renderZoomChart({ zoom: { enabled: true } });
     enterZoomMode();
-    const startLeft = getOverlay().cursor.style.left;
+    const startLeft = getCursorLeft();
     dispatchPointer("pointermove", 3, 0, { buttons: 0 });
-    expect(getOverlay().cursor.style.left).not.toBe(startLeft);
+    expect(getCursorLeft()).not.toBe(startLeft);
     expect(getCursorAttributes().now).toBe(String(3));
   });
 
