@@ -41,7 +41,7 @@ const CartesianChart = forwardRef(
 
     const baseComponentProps = useBaseComponent("CartesianHighcharts", {
       props: { fitHeight, inverted, stacking, emphasizeBaseline, verticalAxisTitlePlacement },
-      metadata: {},
+      metadata: { hasZoom: !!props.zoom?.enabled },
     });
 
     return (
