@@ -25,8 +25,7 @@ import {
 } from "../chart-zoom/zoom-state-machine";
 import { createStopMapper, findNearestIndex, getCursorStops, getPageStep } from "../chart-zoom/zoom-utils";
 import { getFormatter } from "../formatters";
-import { Rect } from "../interfaces";
-import { ZoomRange } from "../internal-interfaces";
+import { CoreChartProps, Rect } from "../interfaces";
 import { isInsidePlot } from "../utils";
 import { ChartExtraContext } from "./chart-extra-context";
 
@@ -68,11 +67,12 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   // the consumer's click handler.
   private pressClickPending = false;
   private container: null | HTMLElement = null;
+  // Only the line moves, as screen readers keep their focus box where the focused cursor was when it got the focus.
   private cursorElement: null | HTMLElement = null;
+  private cursorLineElement: null | HTMLElement = null;
   private controlsElement: null | HTMLElement = null;
   private zoomButton: null | FocusableControl = null;
   private resetButton: null | FocusableControl = null;
-  private rangeBand = new SVGRendererSingle();
   private rangeBorders = new SVGRendererSingle();
   private selectionBand = new SVGRendererSingle();
   private selectionStart = new SVGRendererSingle();
@@ -96,6 +96,10 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
 
   public setCursor = (element: null | HTMLElement) => {
     this.cursorElement = element;
+  };
+
+  public setCursorLine = (element: null | HTMLElement) => {
+    this.cursorLineElement = element;
   };
 
   public setControls = (element: null | HTMLElement) => {
@@ -147,7 +151,6 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     container?.ownerDocument.removeEventListener("pointerup", this.onDocumentPointerUp);
     container?.ownerDocument.removeEventListener("pointercancel", this.onDocumentPointerCancel);
     this.container = null;
-    this.rangeBand.destroy();
     this.rangeBorders.destroy();
     this.selectionBand.destroy();
     this.selectionStart.destroy();
@@ -175,6 +178,9 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   };
 
   public enterZoomMode = () => {
+    if (!this.enabled || isZooming(this.interaction)) {
+      return;
+    }
     this.dispatch({ type: "enter" });
   };
 
@@ -231,6 +237,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
         this.dispatch({ type: "commit" });
         break;
       case KeyCode.escape:
+        event.stopPropagation();
         this.exitZoomMode("escape");
         break;
       default:
@@ -238,7 +245,6 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     }
     if (handled) {
       event.preventDefault();
-      event.stopPropagation();
     }
   };
 
@@ -422,33 +428,24 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     }
   }
 
-  // Marks the zoomed range on the plot with a tinted band and a border at each end.
+  // Marks the zoomed range with a border at each end of the plot.
   private drawRange(chart: SafeChart) {
     const extremes = this.getExtremes();
     const xAxis = chart.xAxis?.[0];
     // Hiding first destroys elements that belong to a chart instance Highcharts has replaced, so that they are drawn
     // again on the current one, like the tooltip cursor.
-    this.rangeBand.hide();
     this.rangeBorders.hide();
     if (!extremes || !xAxis) {
       return;
     }
-    // In an inverted chart the x-axis runs vertically, so the band and the borders span the plot horizontally.
     const { plotLeft, plotTop, plotWidth, plotHeight } = chart;
-    const from = valueToPixel(xAxis, extremes.min);
-    const to = valueToPixel(xAxis, extremes.max);
-    const border = (pixel: number) =>
-      isXAxisHorizontal(xAxis)
-        ? `M ${pixel} ${plotTop} L ${pixel} ${plotTop + plotHeight}`
-        : `M ${plotLeft} ${pixel} L ${plotLeft + plotWidth} ${pixel}`;
-    this.rangeBand.rect(chart.renderer, {
-      ...Styles.zoomRangeBand,
-      ...getBandRect(chart, xAxis, extremes.min, extremes.max),
-      class: testClasses["zoom-range"],
-    });
+    const right = plotLeft + plotWidth;
+    const bottom = plotTop + plotHeight;
     this.rangeBorders.path(chart.renderer, {
       ...Styles.zoomRangeBorders,
-      d: `${border(from)} ${border(to)}`,
+      d: isXAxisHorizontal(xAxis)
+        ? `M ${plotLeft} ${plotTop} L ${plotLeft} ${bottom} M ${right} ${plotTop} L ${right} ${bottom}`
+        : `M ${plotLeft} ${plotTop} L ${right} ${plotTop} M ${plotLeft} ${bottom} L ${right} ${bottom}`,
       class: testClasses["zoom-range-borders"],
     });
   }
@@ -475,7 +472,9 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     const cursorValue = values[drag ? drag.currentIndex : mode.cursorIndex];
     const anchorIndex = drag ? drag.startIndex : mode.type === "pendingSecondInput" ? mode.startIndex : null;
     const anchorValue = anchorIndex === null ? null : values[anchorIndex];
-    applyRect(this.cursorElement, getDividerRect(chart, xAxis, cursorValue), origin);
+    const plot = { x: chart.plotLeft, y: chart.plotTop, width: chart.plotWidth, height: chart.plotHeight };
+    applyRect(this.cursorElement, plot, origin);
+    applyRect(this.cursorLineElement, getDividerRect(chart, xAxis, cursorValue), { left: -plot.x, top: -plot.y });
     this.drawSelection(chart, xAxis, anchorValue, cursorValue);
     const cursor = this.cursorElement;
     if (cursor) {
@@ -521,8 +520,10 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     this.selectionBand.hide();
     this.selectionStart.hide();
     this.selectionEnd.hide();
-    if (this.cursorElement) {
-      this.cursorElement.style.visibility = "hidden";
+    for (const element of [this.cursorElement, this.cursorLineElement]) {
+      if (element) {
+        element.style.visibility = "hidden";
+      }
     }
   }
 
@@ -621,7 +622,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   };
 }
 
-function extremesFromRange(zoomRange: undefined | null | ZoomRange): null | ZoomExtremes {
+function extremesFromRange(zoomRange: undefined | null | CoreChartProps.ZoomRange): null | ZoomExtremes {
   const x = zoomRange?.x;
   return x ? { min: Math.min(x.startValue, x.endValue), max: Math.max(x.startValue, x.endValue) } : null;
 }
