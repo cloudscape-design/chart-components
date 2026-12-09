@@ -95,18 +95,25 @@ describe("zoomReducer", () => {
 
   test("cannot enter zoom mode when there is no narrower range left", () => {
     for (const valuesCount of [0, 1, 2]) {
-      const transition = zoomReducer(INACTIVE_ZOOM_STATE, ENTER, { valuesCount });
+      const transition = zoomReducer(INACTIVE_ZOOM_STATE, ENTER, { valuesCount, stopsBetweenPoints: false });
 
       expect(transition.state).toBe(INACTIVE_ZOOM_STATE);
       expect(transition.effects).toEqual([]);
     }
   });
 
+  test("cannot enter zoom mode on two bar groups, which have three edges", () => {
+    const transition = zoomReducer(INACTIVE_ZOOM_STATE, ENTER, { valuesCount: 3, stopsBetweenPoints: true });
+
+    expect(transition.state).toBe(INACTIVE_ZOOM_STATE);
+    expect(transition.effects).toEqual([]);
+  });
+
   test("goes back to the first input after a render removed the start point", () => {
     const { state } = zoomReducer(
       { mode: { type: "pendingSecondInput", startIndex: 7, cursorIndex: 8 }, press: null },
       { type: "rendered", stopMapper: createStopMapper([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1, 2, 3, 4]) },
-      { valuesCount: 5 },
+      { valuesCount: 5, stopsBetweenPoints: false },
     );
 
     expect(state).toEqual({ mode: { type: "pendingFirstInput", cursorIndex: 4 }, press: null });
@@ -116,7 +123,7 @@ describe("zoomReducer", () => {
     const { state } = zoomReducer(
       { mode: { type: "inactive" }, press: { ...DRAG, startIndex: 2, currentIndex: 8 } },
       { type: "rendered", stopMapper: createStopMapper([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 4, 8]) },
-      { valuesCount: 3 },
+      { valuesCount: 3, stopsBetweenPoints: false },
     );
 
     expect(state.press).toEqual({ ...DRAG, startIndex: 0, currentIndex: 2 });
@@ -126,7 +133,7 @@ describe("zoomReducer", () => {
     const { state } = zoomReducer(
       { mode: { type: "inactive" }, press: DRAG },
       { type: "rendered", stopMapper: createStopMapper([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], []) },
-      { valuesCount: 0 },
+      { valuesCount: 0, stopsBetweenPoints: false },
     );
 
     expect(state).toEqual(INACTIVE_ZOOM_STATE);
@@ -138,5 +145,5 @@ function state(mode: ZoomMode, press: null | ZoomPress = null): ZoomState {
 }
 
 function reduce(from: ZoomState, event: ZoomEvent) {
-  return zoomReducer(from, event, { valuesCount: COUNT });
+  return zoomReducer(from, event, { valuesCount: COUNT, stopsBetweenPoints: false });
 }

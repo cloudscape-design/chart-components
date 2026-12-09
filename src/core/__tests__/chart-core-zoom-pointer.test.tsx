@@ -17,6 +17,7 @@ import {
   getCursorAttributes,
   getCursorLeft,
   getOverlay,
+  getSelectedValues,
   isVisible,
   keyboardZoomToIndexes,
   onZoomRangeChange,
@@ -60,6 +61,9 @@ describe("CoreChart: zoom selection, overlay", () => {
     expect(isVisible(getOverlay().band)).toBe(true);
   });
 });
+
+const COLUMNS = [{ type: "column" as const, name: "Column", data: [10, 20, 30, 25, 40] }];
+
 describe("CoreChart: zoom selection, pointer interaction", () => {
   test("sets a boundary when a press on the plot is released outside the chart", () => {
     renderZoomChart({ zoom: { enabled: true } });
@@ -96,6 +100,42 @@ describe("CoreChart: zoom selection, pointer interaction", () => {
     pressCursorKey(KeyCode.enter);
     expect(getCursorAttributes().now).toBe("0");
     expect(isVisible(getOverlay().startDivider)).toBe(false);
+  });
+
+  test.each([
+    { name: "forward", mode: "outside zoom mode", from: 1.3, to: 3.3, zoomMode: false },
+    { name: "backward", mode: "outside zoom mode", from: 3.3, to: 1.3, zoomMode: false },
+    { name: "forward", mode: "in zoom mode", from: 1.3, to: 3.3, zoomMode: true },
+    { name: "backward", mode: "in zoom mode", from: 3.3, to: 1.3, zoomMode: true },
+  ])("includes the bars under the pointer at both ends of a $name drag $mode", ({ from, to, zoomMode }) => {
+    renderZoomChart({ zoom: { enabled: true }, series: COLUMNS });
+    if (zoomMode) {
+      enterZoomMode();
+    }
+    dispatchPointer("pointerdown", from);
+    dispatchPointer("pointermove", to);
+    expect(getSelectedValues()).toEqual([expect.closeTo(0.5), expect.closeTo(3.5)]);
+
+    dispatchPointer("pointerup", to);
+    expect(getXExtremes()).toEqual({ min: 1, max: 3 });
+  });
+
+  test.each([
+    { name: "forward", from: 1.3, to: 3.3, firstBar: [0.5, 1.5] },
+    { name: "backward", from: 3.3, to: 1.3, firstBar: [2.5, 3.5] },
+  ])("includes both clicked bars when the range is set with two $name clicks", ({ from, to, firstBar }) => {
+    renderZoomChart({ zoom: { enabled: true }, series: COLUMNS });
+    enterZoomMode();
+    dispatchPointer("pointerdown", from);
+    dispatchPointer("pointerup", from);
+    expect(getSelectedValues()).toEqual(firstBar.map((value) => expect.closeTo(value)));
+
+    dispatchPointer("pointermove", to);
+    expect(getSelectedValues()).toEqual([expect.closeTo(0.5), expect.closeTo(3.5)]);
+
+    dispatchPointer("pointerdown", to);
+    dispatchPointer("pointerup", to);
+    expect(getXExtremes()).toEqual({ min: 1, max: 3 });
   });
 
   test.each([

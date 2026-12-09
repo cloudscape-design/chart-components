@@ -143,6 +143,14 @@ export function keyboardZoomToIndexes(startIndex: number, endIndex: number) {
   pressCursorKey(KeyCode.enter);
 }
 
+export function getSelectedValues() {
+  const xAxis = getCurrentChart().xAxis[0];
+  const selection = findZoomSvg("zoom-selection")!;
+  const start = Number(selection.getAttribute("x"));
+  const values = [xAxis.toValue(start), xAxis.toValue(start + Number(selection.getAttribute("width")))];
+  return values.sort((a, b) => a - b);
+}
+
 export function findZoomSvg(className: string): null | SVGElement {
   return getChart().getElement().querySelector(`.${testClasses[className]}`);
 }

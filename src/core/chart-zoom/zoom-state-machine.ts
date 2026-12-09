@@ -15,6 +15,7 @@ interface PendingFirstInputMode {
 interface PendingSecondInputMode {
   type: "pendingSecondInput";
   startIndex: number;
+  startIsGroup?: boolean;
   cursorIndex: number;
 }
 
@@ -80,6 +81,7 @@ export interface ZoomTransition {
 
 export interface ZoomContext {
   valuesCount: number;
+  stopsBetweenPoints: boolean;
 }
 
 interface ModeTransition {
@@ -87,10 +89,11 @@ interface ModeTransition {
   effects: readonly ZoomEffect[];
 }
 
-export function zoomReducer(state: ZoomState, event: ZoomEvent, { valuesCount }: ZoomContext): ZoomTransition {
+export function zoomReducer(state: ZoomState, event: ZoomEvent, context: ZoomContext): ZoomTransition {
+  const { valuesCount } = context;
   switch (event.type) {
     case "enter":
-      return state.mode.type === "inactive" ? update(state, enter(state.mode, valuesCount), null) : unchanged(state);
+      return state.mode.type === "inactive" ? update(state, enter(state.mode, context), null) : unchanged(state);
     case "cancel":
       return state.mode.type === "inactive"
         ? unchanged(state)
@@ -100,7 +103,9 @@ export function zoomReducer(state: ZoomState, event: ZoomEvent, { valuesCount }:
         ? unchanged(state)
         : update(state, move(state.mode, event.index, valuesCount));
     case "commit":
-      return state.mode.type === "inactive" || state.press ? unchanged(state) : update(state, commit(state.mode));
+      return state.mode.type === "inactive" || state.press
+        ? unchanged(state)
+        : update(state, commit(state.mode, context));
     case "pressStart":
       return update(state, modeOnly(state.mode), {
         pointerType: event.pointerType,
@@ -113,7 +118,7 @@ export function zoomReducer(state: ZoomState, event: ZoomEvent, { valuesCount }:
     case "pressMove":
       return pressMove(state, event.clientX, event.clientY, event.index);
     case "pressEnd":
-      return pressEnd(state, event.index, valuesCount);
+      return pressEnd(state, event.index, context);
     case "pressCancel":
       return state.press ? update(state, modeOnly(state.mode), null) : unchanged(state);
     case "rendered":
@@ -121,8 +126,8 @@ export function zoomReducer(state: ZoomState, event: ZoomEvent, { valuesCount }:
   }
 }
 
-function enter(mode: InactiveMode, valuesCount: number): ModeTransition {
-  if (!canZoomInto(valuesCount)) {
+function enter(mode: InactiveMode, context: ZoomContext): ModeTransition {
+  if (!canZoomInto(getPointsCount(context))) {
     return modeOnly(mode);
   }
   return {
@@ -148,27 +153,31 @@ function move(mode: ActiveZoomMode, index: number, valuesCount: number): ModeTra
   return modeOnly(cursorIndex === mode.cursorIndex ? mode : { ...mode, cursorIndex });
 }
 
-function commit(mode: ActiveZoomMode): ModeTransition {
+function commit(mode: ActiveZoomMode, context: ZoomContext, startIsGroup = false): ModeTransition {
   if (mode.type === "pendingFirstInput") {
+    const startIndex = mode.cursorIndex;
     return {
-      mode: { type: "pendingSecondInput", startIndex: mode.cursorIndex, cursorIndex: mode.cursorIndex },
+      mode: startIsGroup
+        ? { type: "pendingSecondInput", startIndex, startIsGroup, cursorIndex: startIndex }
+        : { type: "pendingSecondInput", startIndex, cursorIndex: startIndex },
       effects: [{ type: "announce", announcement: { type: "startPointSet", index: mode.cursorIndex } }],
     };
   }
-  if (!isZoomableRange(mode.startIndex, mode.cursorIndex)) {
+  const anchorIndex = getAnchorIndex(mode);
+  if (!isZoomableRange(anchorIndex, mode.cursorIndex, context)) {
     return { mode, effects: [{ type: "announce", announcement: { type: "startPointSet", index: mode.startIndex } }] };
   }
   return {
     mode: INACTIVE_MODE,
     effects: [
-      { type: "applyZoom", fromIndex: mode.startIndex, toIndex: mode.cursorIndex },
+      { type: "applyZoom", fromIndex: anchorIndex, toIndex: mode.cursorIndex },
       { type: "focus", target: "resetButton" },
     ],
   };
 }
 
-function select(mode: ZoomMode, fromIndex: number, toIndex: number): ModeTransition {
-  if (!isZoomableRange(fromIndex, toIndex)) {
+function select(mode: ZoomMode, fromIndex: number, toIndex: number, context: ZoomContext): ModeTransition {
+  if (!isZoomableRange(fromIndex, toIndex, context)) {
     return modeOnly(mode);
   }
   const effects: ZoomEffect[] = [{ type: "applyZoom", fromIndex, toIndex }];
@@ -193,19 +202,20 @@ function pressMove(state: ZoomState, clientX: number, clientY: number, index: nu
   return update(state, { mode: state.mode, effects }, { ...press, currentIndex: index, dragging: true });
 }
 
-function pressEnd(state: ZoomState, index: number, valuesCount: number): ZoomTransition {
+function pressEnd(state: ZoomState, index: number, context: ZoomContext): ZoomTransition {
   const press = state.press;
   if (!press) {
     return unchanged(state);
   }
   if (press.dragging) {
-    return update(state, select(state.mode, press.startIndex, index), null);
+    const [fromIndex, toIndex] = getPressStops({ ...press, currentIndex: index }, context);
+    return update(state, select(state.mode, fromIndex, toIndex, context), null);
   }
   if (state.mode.type === "inactive") {
     return update(state, modeOnly(state.mode), null);
   }
-  const moved = move(state.mode, press.startIndex, valuesCount);
-  const committed = commit(moved.mode as ActiveZoomMode);
+  const moved = move(state.mode, getStopAtPoint(state.mode, press.startIndex, context), context.valuesCount);
+  const committed = commit(moved.mode as ActiveZoomMode, context, context.stopsBetweenPoints);
   return update(state, { mode: committed.mode, effects: [...moved.effects, ...committed.effects] }, null);
 }
 
@@ -227,14 +237,55 @@ function rendered(state: ZoomState, stopMapper: ZoomStopMapper, valuesCount: num
   const cursorIndex = stopMapper.nearest(state.mode.cursorIndex);
   const startIndex = state.mode.type === "pendingSecondInput" ? stopMapper.exact(state.mode.startIndex) : null;
   const mode: ZoomMode =
-    startIndex === null
-      ? { type: "pendingFirstInput", cursorIndex }
-      : { type: "pendingSecondInput", startIndex, cursorIndex };
+    state.mode.type === "pendingSecondInput" && startIndex !== null
+      ? { ...state.mode, startIndex, cursorIndex }
+      : { type: "pendingFirstInput", cursorIndex };
   return update(state, modeOnly(mode), press);
 }
 
-function isZoomableRange(fromIndex: number, toIndex: number): boolean {
-  return Math.abs(toIndex - fromIndex) + 1 >= MIN_ZOOM_POINTS;
+function isZoomableRange(fromIndex: number, toIndex: number, { stopsBetweenPoints }: ZoomContext): boolean {
+  return Math.abs(toIndex - fromIndex) + (stopsBetweenPoints ? 0 : 1) >= MIN_ZOOM_POINTS;
+}
+
+function getPointsCount({ valuesCount, stopsBetweenPoints }: ZoomContext): number {
+  return stopsBetweenPoints ? valuesCount - 1 : valuesCount;
+}
+
+export function getSelectionStops(
+  { mode, press }: ZoomState,
+  context: ZoomContext,
+): null | { anchorIndex: null | number; cursorIndex: number } {
+  if (press?.dragging) {
+    const [anchorIndex, cursorIndex] = getPressStops(press, context);
+    return { anchorIndex, cursorIndex };
+  }
+  if (mode.type === "inactive") {
+    return null;
+  }
+  return {
+    anchorIndex: mode.type === "pendingSecondInput" ? getAnchorIndex(mode) : null,
+    cursorIndex: mode.cursorIndex,
+  };
+}
+
+function getPressStops(
+  { startIndex, currentIndex }: Pick<ZoomPress, "startIndex" | "currentIndex">,
+  { stopsBetweenPoints }: ZoomContext,
+): [number, number] {
+  if (!stopsBetweenPoints) {
+    return [startIndex, currentIndex];
+  }
+  return currentIndex >= startIndex ? [startIndex, currentIndex + 1] : [startIndex + 1, currentIndex];
+}
+
+function getAnchorIndex({ startIndex, startIsGroup, cursorIndex }: PendingSecondInputMode): number {
+  return startIsGroup && cursorIndex <= startIndex ? startIndex + 1 : startIndex;
+}
+
+export function getStopAtPoint(mode: ZoomMode, index: number, context: ZoomContext): number {
+  return mode.type === "pendingSecondInput"
+    ? getPressStops({ startIndex: mode.startIndex, currentIndex: index }, context)[1]
+    : index;
 }
 
 function modeOnly(mode: ZoomMode): ModeTransition {
