@@ -67,6 +67,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   private values: number[] = [];
   private points: number[] = [];
   private stopsBetweenPoints = false;
+  private halfGroupWidth = 0;
   // A press that sets a zoom boundary, or a drag that selects a range, is followed by a chart click, which can arrive
   // after zoom mode has ended. The pointer stays locked until that click, so that it does not pin a tooltip or reach
   // the consumer's click handler.
@@ -134,6 +135,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
 
   public onChartRender = () => {
     const previousValues = this.values;
+    const previousPoints = this.points;
     const chart = this.context.chart();
     this.reconcile(chart);
     if (!this.enabled) {
@@ -141,8 +143,11 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
       return;
     }
     this.updateValues();
-    const stopMapper = createStopMapper(previousValues, this.values);
-    this.dispatch({ type: "rendered", stopMapper });
+    this.dispatch({
+      type: "rendered",
+      stopMapper: createStopMapper(previousValues, this.values),
+      pointMapper: createStopMapper(previousPoints, this.points),
+    });
     this.updateCanZoom();
     this.applyTouchAction(chart);
   };
@@ -337,25 +342,36 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     const points = getCursorStops(this.context.derived, this.xAxis);
     const padding = this.xAxis && points.length > 0 ? getHalfGroupWidth(this.xAxis, points) : 0;
     this.points = points;
+    this.halfGroupWidth = padding;
     this.stopsBetweenPoints = padding > 0;
     this.values =
       padding > 0 ? [...points.map((point) => point - padding), points[points.length - 1] + padding] : points;
   }
 
   private getPointAtStop(index: number): number {
-    return this.stopsBetweenPoints ? this.points[Math.min(index, this.points.length - 1)] : this.values[index];
+    return this.points[Math.min(index, this.points.length - 1)];
   }
 
-  private getRangeBetweenStops(fromIndex: number, toIndex: number): null | [number, number] {
-    if (!this.stopsBetweenPoints) {
-      return [this.values[fromIndex], this.values[toIndex]];
-    }
-    if (fromIndex === toIndex) {
+  private getRangeBetweenStops(fromIndex: null | number, toIndex: number): null | [number, number] {
+    if (fromIndex === null || (fromIndex === toIndex && this.stopsBetweenPoints)) {
       return null;
     }
-    return fromIndex < toIndex
-      ? [this.points[fromIndex], this.points[toIndex - 1]]
-      : [this.points[fromIndex - 1], this.points[toIndex]];
+    const shift = this.stopsBetweenPoints ? 1 : 0;
+    return fromIndex <= toIndex
+      ? [this.points[fromIndex], this.points[toIndex - shift]]
+      : [this.points[fromIndex - shift], this.points[toIndex]];
+  }
+
+  private getSelectionEdges(
+    anchorIndex: null | number,
+    cursorIndex: number,
+    selected: null | [number, number],
+  ): [null | number, number] {
+    if (anchorIndex === null || !selected) {
+      return [anchorIndex === null ? null : this.values[anchorIndex], this.values[cursorIndex]];
+    }
+    const padding = anchorIndex < cursorIndex ? this.halfGroupWidth : -this.halfGroupWidth;
+    return [selected[0] - padding, selected[1] + padding];
   }
 
   private formatValue(value: number): string {
@@ -484,15 +500,17 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   private syncOverlay() {
     const chart = this.context.chartOrNull as null | Highcharts.Chart;
     const xAxis = this.xAxis;
-    const values = this.values;
     const selection = getSelectionStops(this.interaction, this.getZoomContext());
     if (!chart || !xAxis || !selection || this.interaction.mode.type === "inactive") {
       this.hideOverlay();
       if (chart && xAxis && selection && selection.anchorIndex !== null) {
-        this.drawSelection(chart, xAxis, values[selection.anchorIndex], values[selection.cursorIndex]);
+        const { anchorIndex, cursorIndex } = selection;
+        const selected = this.getRangeBetweenStops(anchorIndex, cursorIndex);
+        const [anchorValue, cursorValue] = this.getSelectionEdges(anchorIndex, cursorIndex, selected);
+        this.drawSelection(chart, xAxis, anchorValue, cursorValue);
         this.selectionEnd.rect(chart.renderer, {
           ...Styles.zoomSelectionDivider,
-          ...getDividerRect(chart, xAxis, values[selection.cursorIndex]),
+          ...getDividerRect(chart, xAxis, cursorValue),
           class: testClasses["zoom-selection-end"],
         });
       }
@@ -500,15 +518,14 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     }
     const { anchorIndex, cursorIndex } = selection;
     const origin = { left: chart.container.offsetLeft, top: chart.container.offsetTop };
-    const cursorValue = values[cursorIndex];
-    const anchorValue = anchorIndex === null ? null : values[anchorIndex];
+    const selected = this.getRangeBetweenStops(anchorIndex, cursorIndex);
+    const [anchorValue, cursorValue] = this.getSelectionEdges(anchorIndex, cursorIndex, selected);
     const plot = { x: chart.plotLeft, y: chart.plotTop, width: chart.plotWidth, height: chart.plotHeight };
     applyRect(this.cursorElement, plot, origin);
     applyRect(this.cursorLineElement, getDividerRect(chart, xAxis, cursorValue), { left: -plot.x, top: -plot.y });
     this.drawSelection(chart, xAxis, anchorValue, cursorValue);
     const cursor = this.cursorElement;
     if (cursor) {
-      const selected = anchorIndex === null ? null : this.getRangeBetweenStops(anchorIndex, cursorIndex);
       cursor.setAttribute("aria-valuemin", `${this.points[0]}`);
       cursor.setAttribute("aria-valuemax", `${this.points[this.points.length - 1]}`);
       cursor.setAttribute("aria-valuenow", `${selected ? selected[1] : this.getPointAtStop(cursorIndex)}`);
@@ -716,6 +733,9 @@ function getBandRect(chart: SafeChart, xAxis: Highcharts.Axis, fromValue: number
 }
 
 function getHalfGroupWidth(xAxis: Highcharts.Axis, values: readonly number[]): number {
+  if (xAxis.options.type === "logarithmic") {
+    return 0;
+  }
   let closest = Infinity;
   for (let i = 1; i < values.length; i++) {
     closest = Math.min(closest, values[i] - values[i - 1]);

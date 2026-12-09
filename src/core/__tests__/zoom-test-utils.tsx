@@ -121,6 +121,22 @@ export function getCursorLeft() {
   return parseFloat((getOverlay().cursor.firstElementChild as HTMLElement).style.left);
 }
 
+export function getCursorValue() {
+  const chart = getCurrentChart();
+  return chart.xAxis[0].toValue(getCursorLeft() + chart.plotLeft + 0.5);
+}
+
+export function getVisibleRange() {
+  const chart = getCurrentChart();
+  return [chart.plotLeft, chart.plotLeft + chart.plotWidth].map((pixel) => chart.xAxis[0].toValue(pixel));
+}
+
+export const columnSeries: ZoomTestSeries = [{ type: "column", name: "Column", data: [10, 20, 30, 25, 40] }];
+
+export function columnsAt(xs: readonly number[]): ZoomTestSeries {
+  return [{ type: "column", name: "Column", data: xs.map((x) => ({ x, y: 10 })) }];
+}
+
 export function seriesOfLength(count: number): ZoomTestSeries {
   return [{ type: "line", name: "Requests", data: Array.from({ length: count }, (_, x) => ({ x, y: x })) }];
 }

@@ -52,7 +52,7 @@ export type ZoomEvent =
   | { type: "pressMove"; clientX: number; clientY: number; index: number }
   | { type: "pressEnd"; index: number }
   | { type: "pressCancel" }
-  | { type: "rendered"; stopMapper: ZoomStopMapper };
+  | { type: "rendered"; stopMapper: ZoomStopMapper; pointMapper: ZoomStopMapper };
 
 export interface ZoomStopMapper {
   nearest(index: number): number;
@@ -122,7 +122,7 @@ export function zoomReducer(state: ZoomState, event: ZoomEvent, context: ZoomCon
     case "pressCancel":
       return state.press ? update(state, modeOnly(state.mode), null) : unchanged(state);
     case "rendered":
-      return rendered(state, event.stopMapper, valuesCount);
+      return rendered(state, event, valuesCount);
   }
 }
 
@@ -219,13 +219,17 @@ function pressEnd(state: ZoomState, index: number, context: ZoomContext): ZoomTr
   return update(state, { mode: committed.mode, effects: [...moved.effects, ...committed.effects] }, null);
 }
 
-function rendered(state: ZoomState, stopMapper: ZoomStopMapper, valuesCount: number): ZoomTransition {
+function rendered(
+  state: ZoomState,
+  { stopMapper, pointMapper }: { stopMapper: ZoomStopMapper; pointMapper: ZoomStopMapper },
+  valuesCount: number,
+): ZoomTransition {
   const press =
     state.press && valuesCount > 0
       ? {
           ...state.press,
-          startIndex: stopMapper.nearest(state.press.startIndex),
-          currentIndex: stopMapper.nearest(state.press.currentIndex),
+          startIndex: pointMapper.nearest(state.press.startIndex),
+          currentIndex: pointMapper.nearest(state.press.currentIndex),
         }
       : null;
   if (state.mode.type === "inactive") {
