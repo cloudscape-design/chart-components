@@ -239,7 +239,8 @@ function rendered(
     return update(state, cancel("noStops"), null);
   }
   const cursorIndex = stopMapper.nearest(state.mode.cursorIndex);
-  const startIndex = state.mode.type === "pendingSecondInput" ? stopMapper.exact(state.mode.startIndex) : null;
+  const startMapper = state.mode.type === "pendingSecondInput" && state.mode.startIsGroup ? pointMapper : stopMapper;
+  const startIndex = state.mode.type === "pendingSecondInput" ? startMapper.exact(state.mode.startIndex) : null;
   const mode: ZoomMode =
     state.mode.type === "pendingSecondInput" && startIndex !== null
       ? { ...state.mode, startIndex, cursorIndex }

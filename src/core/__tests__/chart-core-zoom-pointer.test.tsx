@@ -131,6 +131,21 @@ describe("CoreChart: zoom selection, pointer interaction", () => {
     expect(getVisibleRange()).toEqual([expect.closeTo(-0.5), expect.closeTo(1.5)]);
   });
 
+  test("goes back to the first input when the data loses the clicked start bar", () => {
+    const { rerender } = renderZoomChart({ zoom: { enabled: true }, series: columnsAt([0, 1, 2, 3, 4]) });
+    enterZoomMode();
+    dispatchPointer("pointerdown", 4);
+    dispatchPointer("pointerup", 4);
+    rerender({ zoom: { enabled: true }, series: columnsAt([0, 1, 2, 3]) });
+    dispatchPointer("pointerdown", 1);
+    dispatchPointer("pointerup", 1);
+    dispatchPointer("pointermove", 2);
+    dispatchPointer("pointerdown", 2);
+    dispatchPointer("pointerup", 2);
+
+    expect(getXExtremes()).toEqual({ min: 1, max: 2 });
+  });
+
   test("keeps a drag on the bars under the pointer when the data shrinks", () => {
     const { rerender } = renderZoomChart({ zoom: { enabled: true }, series: columnsAt([0, 1, 2, 3, 4]) });
     dispatchPointer("pointerdown", 4);
