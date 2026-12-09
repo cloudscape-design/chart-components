@@ -146,6 +146,19 @@ describe("CoreChart: zoom selection, pointer interaction", () => {
     expect(getXExtremes()).toEqual({ min: 1, max: 2 });
   });
 
+  test("keeps a clicked start on its point when the data shrinks to one bar", () => {
+    const props = { zoom: { enabled: true }, onZoomRangeChange };
+    const { rerender } = renderZoomChart({ ...props, series: columnsAt([0, 1, 2, 3, 4]) });
+    enterZoomMode();
+    dispatchPointer("pointerdown", 0);
+    dispatchPointer("pointerup", 0);
+    rerender({ ...props, series: columnsAt([0]) });
+    expect(getCursorAttributes().text).toBe("Selecting zoom range from 0 to 0.");
+
+    pressCursorKey(KeyCode.enter);
+    expect(onZoomRangeChange).not.toHaveBeenCalled();
+  });
+
   test("keeps a drag on the bars under the pointer when the data shrinks", () => {
     const { rerender } = renderZoomChart({ zoom: { enabled: true }, series: columnsAt([0, 1, 2, 3, 4]) });
     dispatchPointer("pointerdown", 4);

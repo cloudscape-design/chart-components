@@ -122,7 +122,7 @@ export function zoomReducer(state: ZoomState, event: ZoomEvent, context: ZoomCon
     case "pressCancel":
       return state.press ? update(state, modeOnly(state.mode), null) : unchanged(state);
     case "rendered":
-      return rendered(state, event, valuesCount);
+      return rendered(state, event, context);
   }
 }
 
@@ -222,7 +222,7 @@ function pressEnd(state: ZoomState, index: number, context: ZoomContext): ZoomTr
 function rendered(
   state: ZoomState,
   { stopMapper, pointMapper }: { stopMapper: ZoomStopMapper; pointMapper: ZoomStopMapper },
-  valuesCount: number,
+  { valuesCount, stopsBetweenPoints }: ZoomContext,
 ): ZoomTransition {
   const press =
     state.press && valuesCount > 0
@@ -239,12 +239,18 @@ function rendered(
     return update(state, cancel("noStops"), null);
   }
   const cursorIndex = stopMapper.nearest(state.mode.cursorIndex);
-  const startMapper = state.mode.type === "pendingSecondInput" && state.mode.startIsGroup ? pointMapper : stopMapper;
-  const startIndex = state.mode.type === "pendingSecondInput" ? startMapper.exact(state.mode.startIndex) : null;
+  if (state.mode.type !== "pendingSecondInput") {
+    return update(state, modeOnly({ type: "pendingFirstInput", cursorIndex }), press);
+  }
+  const startMapper = state.mode.startIsGroup ? pointMapper : stopMapper;
+  const startIndex = startMapper.exact(state.mode.startIndex);
+  const startIsGroup = !!state.mode.startIsGroup && stopsBetweenPoints;
   const mode: ZoomMode =
-    state.mode.type === "pendingSecondInput" && startIndex !== null
-      ? { ...state.mode, startIndex, cursorIndex }
-      : { type: "pendingFirstInput", cursorIndex };
+    startIndex === null
+      ? { type: "pendingFirstInput", cursorIndex }
+      : startIsGroup
+        ? { type: "pendingSecondInput", startIndex, startIsGroup, cursorIndex }
+        : { type: "pendingSecondInput", startIndex, cursorIndex };
   return update(state, modeOnly(mode), press);
 }
 
