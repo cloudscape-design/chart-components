@@ -489,6 +489,10 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
       ? getBandRect(chart, xAxis, ...this.getSelectionEdges(cursorValue, cursorValue))
       : getDividerRect(chart, xAxis, edges ? edges[1] : cursorValue);
     this.cursorLineElement?.classList.toggle(styles["chart-zoom-cursor-group"], coversGroup);
+    this.cursorLineElement?.classList.toggle(
+      styles["chart-zoom-cursor-group-inverted"],
+      coversGroup && !isXAxisHorizontal(xAxis),
+    );
     applyRect(this.cursorLineElement, cursorRect, { left: -plot.x, top: -plot.y });
     this.drawSelection(chart, xAxis, edges);
     const cursor = this.cursorElement;
