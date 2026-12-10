@@ -18,6 +18,7 @@ import {
   findZoomSvg,
   getCursorAttributes,
   getCursorRange,
+  getOverlay,
   getSelectedValues,
   getVisibleRange,
   getZoomRangeAffordance,
@@ -119,11 +120,14 @@ describe("CoreChart: zoom selection, controls", () => {
     renderZoomChart({ zoom: { enabled: true }, series: columnSeries });
     enterZoomMode();
     pressCursorKey(KeyCode.right);
+    const cursorLine = getOverlay().cursor.firstElementChild!;
     expect(getCursorRange()).toEqual([expect.closeTo(0.5), expect.closeTo(1.5)]);
+    expect(cursorLine).toHaveClass(styles["chart-zoom-cursor-group"]);
 
     pressCursorKey(KeyCode.enter);
     pressCursorKey(KeyCode.right);
     expect(getCursorRange()).toEqual([expect.closeTo(2.5, 1), expect.closeTo(2.5, 1)]);
+    expect(cursorLine).not.toHaveClass(styles["chart-zoom-cursor-group"]);
     expect(getSelectedValues()).toEqual([expect.closeTo(0.5), expect.closeTo(2.5)]);
     expect(getCursorAttributes()).toEqual(
       expect.objectContaining({ now: "2", text: "Selecting zoom range from 1 to 2." }),
