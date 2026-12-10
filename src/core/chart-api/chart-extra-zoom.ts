@@ -64,7 +64,6 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   private handlers: ChartExtraZoomHandlers;
   private interaction: ZoomState = INACTIVE_ZOOM_STATE;
   private localExtremes: null | ZoomExtremes = null;
-  private values: number[] = [];
   private points: number[] = [];
   private stopsBetweenPoints = false;
   private halfGroupWidth = 0;
@@ -134,7 +133,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   };
 
   public onChartRender = () => {
-    const previousValues = this.values;
+    const previousStops = getStopValues(this.points, this.halfGroupWidth);
     const previousPoints = this.points;
     const chart = this.context.chart();
     this.reconcile(chart);
@@ -145,7 +144,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     this.updateValues();
     this.dispatch({
       type: "rendered",
-      stopMapper: createStopMapper(previousValues, this.values),
+      stopMapper: createStopMapper(previousStops, getStopValues(this.points, this.halfGroupWidth)),
       pointMapper: createStopMapper(previousPoints, this.points),
     });
     this.updateCanZoom();
@@ -220,8 +219,8 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     }
     const { cursorIndex } = mode;
     const vertical = !isXAxisHorizontal(xAxis);
-    const pageStop = getPageStep(this.values.length);
-    const arrowStop = isPixelForward(xAxis, this.values) ? 1 : -1;
+    const pageStop = getPageStep(this.stopsCount);
+    const arrowStop = isPixelForward(xAxis, this.points) ? 1 : -1;
     let handled = true;
     switch (event.keyCode) {
       case vertical ? KeyCode.up : KeyCode.left:
@@ -240,7 +239,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
         this.dispatch({ type: "move", index: 0 });
         break;
       case KeyCode.end:
-        this.dispatch({ type: "move", index: this.values.length - 1 });
+        this.dispatch({ type: "move", index: this.stopsCount - 1 });
         break;
       case KeyCode.enter:
       case KeyCode.space:
@@ -344,8 +343,15 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     this.points = points;
     this.halfGroupWidth = padding;
     this.stopsBetweenPoints = padding > 0;
-    this.values =
-      padding > 0 ? [...points.map((point) => point - padding), points[points.length - 1] + padding] : points;
+  }
+
+  private get stopsCount(): number {
+    return this.points.length + (this.stopsBetweenPoints ? 1 : 0);
+  }
+
+  private getStopValue(index: number): number {
+    const lastIndex = this.points.length - 1;
+    return index > lastIndex ? this.points[lastIndex] + this.halfGroupWidth : this.points[index] - this.halfGroupWidth;
   }
 
   private getPointAtStop(index: number): number {
@@ -368,7 +374,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     selected: null | [number, number],
   ): [null | number, number] {
     if (anchorIndex === null || !selected) {
-      return [anchorIndex === null ? null : this.values[anchorIndex], this.values[cursorIndex]];
+      return [anchorIndex === null ? null : this.getStopValue(anchorIndex), this.getStopValue(cursorIndex)];
     }
     const padding = anchorIndex < cursorIndex ? this.halfGroupWidth : -this.halfGroupWidth;
     return [selected[0] - padding, selected[1] + padding];
@@ -387,7 +393,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   }
 
   private getZoomContext(): ZoomContext {
-    return { valuesCount: this.values.length, stopsBetweenPoints: this.stopsBetweenPoints };
+    return { valuesCount: this.stopsCount, stopsBetweenPoints: this.stopsBetweenPoints };
   }
 
   private dispatch(event: ZoomEvent) {
@@ -732,26 +738,26 @@ function getBandRect(chart: SafeChart, xAxis: Highcharts.Axis, fromValue: number
     : { x: chart.plotLeft, y: start, width: chart.plotWidth, height: size };
 }
 
-function getHalfGroupWidth(xAxis: Highcharts.Axis, values: readonly number[]): number {
-  if (xAxis.options.type === "logarithmic") {
+function getStopValues(points: readonly number[], halfGroupWidth: number): number[] {
+  if (halfGroupWidth === 0 || points.length === 0) {
+    return [...points];
+  }
+  return [...points.map((point) => point - halfGroupWidth), points[points.length - 1] + halfGroupWidth];
+}
+
+function getHalfGroupWidth(xAxis: Highcharts.Axis, points: readonly number[]): number {
+  const hasColumns = xAxis.series.some((series) => series.visible && COLUMN_SERIES_TYPES.has(series.type));
+  if (!hasColumns || xAxis.options.type === "logarithmic") {
     return 0;
   }
   let closest = Infinity;
-  for (let i = 1; i < values.length; i++) {
-    closest = Math.min(closest, values[i] - values[i - 1]);
+  for (let i = 1; i < points.length; i++) {
+    closest = Math.min(closest, points[i] - points[i - 1]);
   }
-  let padding = 0;
-  for (const series of xAxis.series) {
-    const options = series.options;
-    const pointPlacement = "pointPlacement" in options ? options.pointPlacement : undefined;
-    if (series.visible && !pointPlacement) {
-      const pointRange =
-        ("pointRange" in options ? options.pointRange : undefined) ?? (Number.isFinite(closest) ? closest : 0);
-      padding = Math.max(padding, pointRange / 2);
-    }
-  }
-  return padding;
+  return Number.isFinite(closest) ? closest / 2 : 0;
 }
+
+const COLUMN_SERIES_TYPES = new Set(["column", "errorbar"]);
 
 interface OverlayOrigin {
   left: number;
