@@ -718,11 +718,13 @@ function getHalfGroupWidth(xAxis: Highcharts.Axis): number {
   if (!visibleSeries.some((series) => COLUMN_SERIES_TYPES.has(series.type)) || xAxis.options.type === "logarithmic") {
     return 0;
   }
-  if (xAxis.categories?.length) {
-    return 0.5;
-  }
+  const slotWidth = xAxis.options.type === "category" ? CATEGORY_SLOT_WIDTH : getClosestPointSpacing(visibleSeries);
+  return slotWidth / 2;
+}
+
+function getClosestPointSpacing(series: readonly Highcharts.Series[]): number {
   let closest = Infinity;
-  for (const { points } of visibleSeries) {
+  for (const { points } of series) {
     for (let i = 1; i < points.length; i++) {
       const distance = points[i].x - points[i - 1].x;
       if (distance > 0) {
@@ -730,7 +732,9 @@ function getHalfGroupWidth(xAxis: Highcharts.Axis): number {
       }
     }
   }
-  return Number.isFinite(closest) ? closest / 2 : 0;
+  return Number.isFinite(closest) ? closest : 0;
 }
 
-const COLUMN_SERIES_TYPES = new Set(["bar", "column", "errorbar"]);
+const COLUMN_SERIES_TYPES = new Set(["column", "errorbar"]);
+
+const CATEGORY_SLOT_WIDTH = 1;

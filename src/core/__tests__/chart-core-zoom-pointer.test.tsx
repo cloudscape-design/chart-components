@@ -131,13 +131,6 @@ describe("CoreChart: zoom selection, pointer interaction", () => {
       expected: [-0.5, 3.5],
     },
     {
-      name: "horizontal",
-      series: [{ type: "bar" as const, name: "Bar", data: [10, 20, 30, 25, 40, 35] }],
-      from: 1,
-      to: 3,
-      expected: [0.5, 3.5],
-    },
-    {
       name: "interleaved",
       series: [
         { type: "column" as const, name: "A", data: [0, 2, 4].map((x) => ({ x, y: 10 })) },

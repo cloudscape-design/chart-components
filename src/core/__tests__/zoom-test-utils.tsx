@@ -121,24 +121,16 @@ export function getCursorLeft() {
   return parseFloat((getOverlay().cursor.firstElementChild as HTMLElement).style.left);
 }
 
-function toSortedValues(start: number, size: number) {
-  const xAxis = getCurrentChart().xAxis[0];
-  return [xAxis.toValue(start), xAxis.toValue(start + size)].sort((a, b) => a - b);
-}
-
 export function getCursorRange() {
   const chart = getCurrentChart();
   const line = getOverlay().cursor.firstElementChild as HTMLElement;
-  return chart.xAxis[0].horiz
-    ? toSortedValues(chart.plotLeft + parseFloat(line.style.left), parseFloat(line.style.width))
-    : toSortedValues(chart.plotTop + parseFloat(line.style.top), parseFloat(line.style.height));
+  const left = chart.plotLeft + parseFloat(line.style.left);
+  return [left, left + parseFloat(line.style.width)].map((pixel) => chart.xAxis[0].toValue(pixel));
 }
 
 export function getVisibleRange() {
   const chart = getCurrentChart();
-  return chart.xAxis[0].horiz
-    ? toSortedValues(chart.plotLeft, chart.plotWidth)
-    : toSortedValues(chart.plotTop, chart.plotHeight);
+  return [chart.plotLeft, chart.plotLeft + chart.plotWidth].map((pixel) => chart.xAxis[0].toValue(pixel));
 }
 
 export const columnSeries: ZoomTestSeries = [{ type: "column", name: "Column", data: [10, 20, 30, 25, 40] }];
@@ -170,11 +162,11 @@ export function keyboardZoomToIndexes(startIndex: number, endIndex: number) {
 }
 
 export function getSelectedValues() {
+  const xAxis = getCurrentChart().xAxis[0];
   const selection = findZoomSvg("zoom-selection")!;
-  const attribute = (name: string) => Number(selection.getAttribute(name));
-  return getCurrentChart().xAxis[0].horiz
-    ? toSortedValues(attribute("x"), attribute("width"))
-    : toSortedValues(attribute("y"), attribute("height"));
+  const start = Number(selection.getAttribute("x"));
+  const values = [xAxis.toValue(start), xAxis.toValue(start + Number(selection.getAttribute("width")))];
+  return values.sort((a, b) => a - b);
 }
 
 export function findZoomSvg(className: string): null | SVGElement {
