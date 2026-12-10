@@ -123,6 +123,21 @@ describe("CoreChart: zoom selection, pointer interaction", () => {
   test.each([
     { name: "unevenly spaced", series: columnsAt([0, 1, 4, 5]), from: 0, to: 1, expected: [-0.5, 1.5] },
     {
+      name: "sparse on a category axis",
+      series: columnsAt([0, 3, 6]),
+      xAxis: { type: "category" as const, categories: ["a", "b", "c", "d", "e", "f", "g"], min: 0, max: 6 },
+      from: 0,
+      to: 3,
+      expected: [-0.5, 3.5],
+    },
+    {
+      name: "horizontal",
+      series: [{ type: "bar" as const, name: "Bar", data: [10, 20, 30, 25, 40, 35] }],
+      from: 1,
+      to: 3,
+      expected: [0.5, 3.5],
+    },
+    {
       name: "interleaved",
       series: [
         { type: "column" as const, name: "A", data: [0, 2, 4].map((x) => ({ x, y: 10 })) },
@@ -132,8 +147,8 @@ describe("CoreChart: zoom selection, pointer interaction", () => {
       to: 3,
       expected: [0, 4],
     },
-  ])("selects the range the zoomed chart shows when the bars are $name", ({ series, from, to, expected }) => {
-    renderZoomChart({ zoom: { enabled: true }, series, xAxis: { min: 0, max: 5 } });
+  ])("selects the range the zoomed chart shows when the bars are $name", ({ series, xAxis, from, to, expected }) => {
+    renderZoomChart({ zoom: { enabled: true }, series, xAxis: xAxis ?? { min: 0, max: 5 } });
     dispatchPointer("pointerdown", from);
     dispatchPointer("pointermove", to);
     expect(getSelectedValues()).toEqual(expected.map((value) => expect.closeTo(value)));

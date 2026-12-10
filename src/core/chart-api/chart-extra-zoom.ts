@@ -718,6 +718,9 @@ function getHalfGroupWidth(xAxis: Highcharts.Axis): number {
   if (!visibleSeries.some((series) => COLUMN_SERIES_TYPES.has(series.type)) || xAxis.options.type === "logarithmic") {
     return 0;
   }
+  if (xAxis.categories?.length) {
+    return 0.5;
+  }
   let closest = Infinity;
   for (const { points } of visibleSeries) {
     for (let i = 1; i < points.length; i++) {
@@ -730,4 +733,4 @@ function getHalfGroupWidth(xAxis: Highcharts.Axis): number {
   return Number.isFinite(closest) ? closest / 2 : 0;
 }
 
-const COLUMN_SERIES_TYPES = new Set(["column", "errorbar"]);
+const COLUMN_SERIES_TYPES = new Set(["bar", "column", "errorbar"]);
