@@ -121,9 +121,11 @@ export function getCursorLeft() {
   return parseFloat((getOverlay().cursor.firstElementChild as HTMLElement).style.left);
 }
 
-export function getCursorValue() {
+export function getCursorRange() {
   const chart = getCurrentChart();
-  return chart.xAxis[0].toValue(getCursorLeft() + chart.plotLeft + 0.5);
+  const line = getOverlay().cursor.firstElementChild as HTMLElement;
+  const left = chart.plotLeft + parseFloat(line.style.left);
+  return [left, left + parseFloat(line.style.width)].map((pixel) => chart.xAxis[0].toValue(pixel));
 }
 
 export function getVisibleRange() {

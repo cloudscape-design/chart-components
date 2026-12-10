@@ -162,3 +162,9 @@ $side-legend-max-inline-size: 30%;
   position: absolute;
   background-color: cs.$color-border-item-selected;
 }
+
+.chart-zoom-cursor-group {
+  box-sizing: border-box;
+  border: 1px solid cs.$color-border-item-selected;
+  background-color: transparent;
+}

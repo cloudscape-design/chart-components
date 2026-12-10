@@ -24,7 +24,7 @@ import {
   columnsAt,
   enterZoomMode,
   findZoomSvg,
-  getCursorValue,
+  getCursorRange,
   getZoomRangeAffordance,
   keyboardZoomToIndexes,
   pressCursorKey,
@@ -407,7 +407,7 @@ describe("CoreChart: zoom selection", () => {
     });
     enterZoomMode();
 
-    expect(getCursorValue()).toBeCloseTo(1);
+    expect(getCursorRange()).toEqual([expect.closeTo(1, 1), expect.closeTo(1, 1)]);
   });
 
   test("moves the cursor to the point nearest on screen on a logarithmic x-axis", () => {

@@ -29,8 +29,7 @@ const CANCEL: ZoomEvent = { type: "cancel", reason: "escape" };
 const BLUR: ZoomEvent = { type: "cancel", reason: "blur" };
 const MOVE: ZoomEvent = { type: "move", index: 8 };
 const COMMIT: ZoomEvent = { type: "commit" };
-const SAME_STOPS = { nearest: (index: number) => index, exact: (index: number) => index };
-const RENDERED: ZoomEvent = { type: "rendered", stopMapper: SAME_STOPS, pointMapper: SAME_STOPS };
+const RENDERED: ZoomEvent = { type: "rendered", stopMapper: { nearest: (index) => index, exact: (index) => index } };
 const PRESS_START: ZoomEvent = { type: "pressStart", pointerType: "mouse", clientX: 100, clientY: 50, index: 4 };
 const PRESS_NUDGE: ZoomEvent = { type: "pressMove", clientX: 105, clientY: 50, index: 4 };
 const PRESS_DRAG: ZoomEvent = { type: "pressMove", clientX: 160, clientY: 50, index: 7 };
@@ -39,11 +38,6 @@ const PRESS_END_ON_START: ZoomEvent = { type: "pressEnd", index: 4 };
 const PRESS_CANCEL: ZoomEvent = { type: "pressCancel" };
 
 const SAME = "same";
-
-function rendered(previous: number[], current: number[]): ZoomEvent {
-  const mapper = createStopMapper(previous, current);
-  return { type: "rendered", stopMapper: mapper, pointMapper: mapper };
-}
 
 const TRANSITIONS: [name: string, from: ZoomState, event: ZoomEvent, to: ZoomState | typeof SAME, effects: string[]][] =
   [
@@ -101,25 +95,18 @@ describe("zoomReducer", () => {
 
   test("cannot enter zoom mode when there is no narrower range left", () => {
     for (const valuesCount of [0, 1, 2]) {
-      const transition = zoomReducer(INACTIVE_ZOOM_STATE, ENTER, { valuesCount, stopsBetweenPoints: false });
+      const transition = zoomReducer(INACTIVE_ZOOM_STATE, ENTER, { valuesCount });
 
       expect(transition.state).toBe(INACTIVE_ZOOM_STATE);
       expect(transition.effects).toEqual([]);
     }
   });
 
-  test("cannot enter zoom mode on two bar groups, which have three edges", () => {
-    const transition = zoomReducer(INACTIVE_ZOOM_STATE, ENTER, { valuesCount: 3, stopsBetweenPoints: true });
-
-    expect(transition.state).toBe(INACTIVE_ZOOM_STATE);
-    expect(transition.effects).toEqual([]);
-  });
-
   test("goes back to the first input after a render removed the start point", () => {
     const { state } = zoomReducer(
       { mode: { type: "pendingSecondInput", startIndex: 7, cursorIndex: 8 }, press: null },
-      rendered([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1, 2, 3, 4]),
-      { valuesCount: 5, stopsBetweenPoints: false },
+      { type: "rendered", stopMapper: createStopMapper([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1, 2, 3, 4]) },
+      { valuesCount: 5 },
     );
 
     expect(state).toEqual({ mode: { type: "pendingFirstInput", cursorIndex: 4 }, press: null });
@@ -128,8 +115,8 @@ describe("zoomReducer", () => {
   test("moves a drag to the nearest points after a render", () => {
     const { state } = zoomReducer(
       { mode: { type: "inactive" }, press: { ...DRAG, startIndex: 2, currentIndex: 8 } },
-      rendered([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 4, 8]),
-      { valuesCount: 3, stopsBetweenPoints: false },
+      { type: "rendered", stopMapper: createStopMapper([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 4, 8]) },
+      { valuesCount: 3 },
     );
 
     expect(state.press).toEqual({ ...DRAG, startIndex: 0, currentIndex: 2 });
@@ -138,8 +125,8 @@ describe("zoomReducer", () => {
   test("drops a drag when a render leaves no points", () => {
     const { state } = zoomReducer(
       { mode: { type: "inactive" }, press: DRAG },
-      rendered([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], []),
-      { valuesCount: 0, stopsBetweenPoints: false },
+      { type: "rendered", stopMapper: createStopMapper([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], []) },
+      { valuesCount: 0 },
     );
 
     expect(state).toEqual(INACTIVE_ZOOM_STATE);
@@ -151,5 +138,5 @@ function state(mode: ZoomMode, press: null | ZoomPress = null): ZoomState {
 }
 
 function reduce(from: ZoomState, event: ZoomEvent) {
-  return zoomReducer(from, event, { valuesCount: COUNT, stopsBetweenPoints: false });
+  return zoomReducer(from, event, { valuesCount: COUNT });
 }

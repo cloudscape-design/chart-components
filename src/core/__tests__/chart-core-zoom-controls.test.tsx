@@ -17,7 +17,7 @@ import {
   enterZoomMode,
   findZoomSvg,
   getCursorAttributes,
-  getCursorValue,
+  getCursorRange,
   getSelectedValues,
   getVisibleRange,
   getZoomRangeAffordance,
@@ -115,21 +115,23 @@ describe("CoreChart: zoom selection, controls", () => {
     expect(selected[1]).toBeCloseTo(zoomed[1]);
   });
 
-  test("places the cursor at the start of the bar and reads the time of the selected bar", () => {
+  test("covers the bar with the cursor, then moves the selection edge, reading the bar times", () => {
     renderZoomChart({ zoom: { enabled: true }, series: columnSeries });
     enterZoomMode();
     pressCursorKey(KeyCode.right);
-    expect(getCursorValue()).toBeCloseTo(0.5);
+    expect(getCursorRange()).toEqual([expect.closeTo(0.5), expect.closeTo(1.5)]);
 
     pressCursorKey(KeyCode.enter);
-    expect(getCursorValue()).toBeCloseTo(0.5);
-
     pressCursorKey(KeyCode.right);
-    expect(getCursorValue()).toBeCloseTo(1.5);
-    expect(getSelectedValues()).toEqual([expect.closeTo(0.5), expect.closeTo(1.5)]);
+    expect(getCursorRange()).toEqual([expect.closeTo(2.5, 1), expect.closeTo(2.5, 1)]);
+    expect(getSelectedValues()).toEqual([expect.closeTo(0.5), expect.closeTo(2.5)]);
     expect(getCursorAttributes()).toEqual(
-      expect.objectContaining({ now: "1", text: "Selecting zoom range from 1 to 1." }),
+      expect.objectContaining({ now: "2", text: "Selecting zoom range from 1 to 2." }),
     );
+
+    pressCursorKey(KeyCode.left, 2);
+    expect(getCursorRange()).toEqual([expect.closeTo(-0.5, 1), expect.closeTo(-0.5, 1)]);
+    expect(getSelectedValues()).toEqual([expect.closeTo(-0.5), expect.closeTo(1.5)]);
   });
 
   test("marks the zoomed columns with borders on the plot edges, past the padding around them", () => {

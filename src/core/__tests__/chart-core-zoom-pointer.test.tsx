@@ -64,7 +64,6 @@ describe("CoreChart: zoom selection, overlay", () => {
     expect(isVisible(getOverlay().band)).toBe(true);
   });
 });
-
 describe("CoreChart: zoom selection, pointer interaction", () => {
   test("sets a boundary when a press on the plot is released outside the chart", () => {
     renderZoomChart({ zoom: { enabled: true } });
@@ -121,53 +120,26 @@ describe("CoreChart: zoom selection, pointer interaction", () => {
     expect(getXExtremes()).toEqual({ min: 1, max: 3 });
   });
 
-  test("ends the selection at the edge of the last selected bar when the bars are unevenly spaced", () => {
-    renderZoomChart({ zoom: { enabled: true }, series: columnsAt([0, 1, 4, 5]), xAxis: { min: 0, max: 5 } });
-    dispatchPointer("pointerdown", 0);
-    dispatchPointer("pointermove", 1);
-    expect(getSelectedValues()).toEqual([expect.closeTo(-0.5), expect.closeTo(1.5)]);
+  test.each([
+    { name: "unevenly spaced", series: columnsAt([0, 1, 4, 5]), from: 0, to: 1, expected: [-0.5, 1.5] },
+    {
+      name: "interleaved",
+      series: [
+        { type: "column" as const, name: "A", data: [0, 2, 4].map((x) => ({ x, y: 10 })) },
+        { type: "column" as const, name: "B", data: [1, 3, 5].map((x) => ({ x, y: 10 })) },
+      ],
+      from: 1,
+      to: 3,
+      expected: [0, 4],
+    },
+  ])("selects the range the zoomed chart shows when the bars are $name", ({ series, from, to, expected }) => {
+    renderZoomChart({ zoom: { enabled: true }, series, xAxis: { min: 0, max: 5 } });
+    dispatchPointer("pointerdown", from);
+    dispatchPointer("pointermove", to);
+    expect(getSelectedValues()).toEqual(expected.map((value) => expect.closeTo(value)));
 
-    dispatchPointer("pointerup", 1);
-    expect(getVisibleRange()).toEqual([expect.closeTo(-0.5), expect.closeTo(1.5)]);
-  });
-
-  test("goes back to the first input when the data loses the clicked start bar", () => {
-    const { rerender } = renderZoomChart({ zoom: { enabled: true }, series: columnsAt([0, 1, 2, 3, 4]) });
-    enterZoomMode();
-    dispatchPointer("pointerdown", 4);
-    dispatchPointer("pointerup", 4);
-    rerender({ zoom: { enabled: true }, series: columnsAt([0, 1, 2, 3]) });
-    dispatchPointer("pointerdown", 1);
-    dispatchPointer("pointerup", 1);
-    dispatchPointer("pointermove", 2);
-    dispatchPointer("pointerdown", 2);
-    dispatchPointer("pointerup", 2);
-
-    expect(getXExtremes()).toEqual({ min: 1, max: 2 });
-  });
-
-  test("keeps a clicked start on its point when the data shrinks to one bar", () => {
-    const props = { zoom: { enabled: true }, onZoomRangeChange };
-    const { rerender } = renderZoomChart({ ...props, series: columnsAt([0, 1, 2, 3, 4]) });
-    enterZoomMode();
-    dispatchPointer("pointerdown", 0);
-    dispatchPointer("pointerup", 0);
-    rerender({ ...props, series: columnsAt([0]) });
-    expect(getCursorAttributes().text).toBe("Selecting zoom range from 0 to 0.");
-
-    pressCursorKey(KeyCode.enter);
-    expect(onZoomRangeChange).not.toHaveBeenCalled();
-  });
-
-  test("keeps a drag on the bars under the pointer when the data shrinks", () => {
-    const { rerender } = renderZoomChart({ zoom: { enabled: true }, series: columnsAt([0, 1, 2, 3, 4]) });
-    dispatchPointer("pointerdown", 4);
-    dispatchPointer("pointermove", 3);
-    rerender({ zoom: { enabled: true }, series: columnsAt([0, 1, 2]) });
-    dispatchPointer("pointermove", 1);
-    dispatchPointer("pointerup", 1);
-
-    expect(getXExtremes()).toEqual({ min: 1, max: 2 });
+    dispatchPointer("pointerup", to);
+    expect(getVisibleRange()).toEqual(expected.map((value) => expect.closeTo(value)));
   });
 
   test.each([

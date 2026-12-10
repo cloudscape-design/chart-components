@@ -12,13 +12,10 @@ import { SafeChart } from "../../internal/utils/highcharts";
 import { SVGRendererSingle } from "../../internal/utils/renderer-utils";
 import {
   canZoomInto,
-  getSelectionStops,
-  getStopAtPoint,
   INACTIVE_ZOOM_STATE,
   isZooming,
   ZoomAnnouncement,
   ZoomCancelReason,
-  ZoomContext,
   ZoomEffect,
   ZoomEvent,
   ZoomFocusTarget,
@@ -32,6 +29,7 @@ import { CoreChartProps, Rect } from "../interfaces";
 import { isInsidePlot } from "../utils";
 import { ChartExtraContext } from "./chart-extra-context";
 
+import styles from "../styles.css.js";
 import testClasses from "../test-classes/styles.css.js";
 
 // The reactive state is used to propagate changes to the zoom controls and announcer components.
@@ -64,8 +62,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   private handlers: ChartExtraZoomHandlers;
   private interaction: ZoomState = INACTIVE_ZOOM_STATE;
   private localExtremes: null | ZoomExtremes = null;
-  private points: number[] = [];
-  private stopsBetweenPoints = false;
+  private values: number[] = [];
   private halfGroupWidth = 0;
   // A press that sets a zoom boundary, or a drag that selects a range, is followed by a chart click, which can arrive
   // after zoom mode has ended. The pointer stays locked until that click, so that it does not pin a tooltip or reach
@@ -133,8 +130,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   };
 
   public onChartRender = () => {
-    const previousStops = getStopValues(this.points, this.halfGroupWidth);
-    const previousPoints = this.points;
+    const previousValues = this.values;
     const chart = this.context.chart();
     this.reconcile(chart);
     if (!this.enabled) {
@@ -142,11 +138,8 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
       return;
     }
     this.updateValues();
-    this.dispatch({
-      type: "rendered",
-      stopMapper: createStopMapper(previousStops, getStopValues(this.points, this.halfGroupWidth)),
-      pointMapper: createStopMapper(previousPoints, this.points),
-    });
+    const stopMapper = createStopMapper(previousValues, this.values);
+    this.dispatch({ type: "rendered", stopMapper });
     this.updateCanZoom();
     this.applyTouchAction(chart);
   };
@@ -219,8 +212,8 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     }
     const { cursorIndex } = mode;
     const vertical = !isXAxisHorizontal(xAxis);
-    const pageStop = getPageStep(this.stopsCount);
-    const arrowStop = isPixelForward(xAxis, this.points) ? 1 : -1;
+    const pageStop = getPageStep(this.values.length);
+    const arrowStop = isPixelForward(xAxis, this.values) ? 1 : -1;
     let handled = true;
     switch (event.keyCode) {
       case vertical ? KeyCode.up : KeyCode.left:
@@ -239,7 +232,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
         this.dispatch({ type: "move", index: 0 });
         break;
       case KeyCode.end:
-        this.dispatch({ type: "move", index: this.stopsCount - 1 });
+        this.dispatch({ type: "move", index: this.values.length - 1 });
         break;
       case KeyCode.enter:
       case KeyCode.space:
@@ -264,7 +257,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   };
 
   private updateCanZoom() {
-    const canZoom = canZoomInto(this.points.length);
+    const canZoom = canZoomInto(this.values.length);
     if (canZoom !== this.get().canZoom) {
       this.setCommon({ canZoom });
     }
@@ -309,7 +302,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   private applyTouchAction(chart: SafeChart) {
     const style = chart.container.style;
     const xAxis = chart.xAxis?.[0];
-    const canDrag = this.enabled && canZoomInto(this.points.length);
+    const canDrag = this.enabled && canZoomInto(this.values.length);
     if (canDrag && xAxis && style.touchAction !== "none") {
       style.touchAction = isXAxisHorizontal(xAxis) ? "pan-y pinch-zoom" : "pan-x pinch-zoom";
     } else if (!canDrag && style.touchAction.endsWith("pinch-zoom")) {
@@ -338,46 +331,13 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   }
 
   private updateValues() {
-    const points = getCursorStops(this.context.derived, this.xAxis);
-    const padding = this.xAxis && points.length > 0 ? getHalfGroupWidth(this.xAxis, points) : 0;
-    this.points = points;
-    this.halfGroupWidth = padding;
-    this.stopsBetweenPoints = padding > 0;
+    this.values = getCursorStops(this.context.derived, this.xAxis);
+    this.halfGroupWidth = this.xAxis ? getHalfGroupWidth(this.xAxis) : 0;
   }
 
-  private get stopsCount(): number {
-    return this.points.length + (this.stopsBetweenPoints ? 1 : 0);
-  }
-
-  private getStopValue(index: number): number {
-    const lastIndex = this.points.length - 1;
-    return index > lastIndex ? this.points[lastIndex] + this.halfGroupWidth : this.points[index] - this.halfGroupWidth;
-  }
-
-  private getPointAtStop(index: number): number {
-    return this.points[Math.min(index, this.points.length - 1)];
-  }
-
-  private getRangeBetweenStops(fromIndex: null | number, toIndex: number): null | [number, number] {
-    if (fromIndex === null || (fromIndex === toIndex && this.stopsBetweenPoints)) {
-      return null;
-    }
-    const shift = this.stopsBetweenPoints ? 1 : 0;
-    return fromIndex <= toIndex
-      ? [this.points[fromIndex], this.points[toIndex - shift]]
-      : [this.points[fromIndex - shift], this.points[toIndex]];
-  }
-
-  private getSelectionEdges(
-    anchorIndex: null | number,
-    cursorIndex: number,
-    selected: null | [number, number],
-  ): [null | number, number] {
-    if (anchorIndex === null || !selected) {
-      return [anchorIndex === null ? null : this.getStopValue(anchorIndex), this.getStopValue(cursorIndex)];
-    }
-    const padding = anchorIndex < cursorIndex ? this.halfGroupWidth : -this.halfGroupWidth;
-    return [selected[0] - padding, selected[1] + padding];
+  private getSelectionEdges(anchorValue: number, cursorValue: number): [number, number] {
+    const padding = anchorValue <= cursorValue ? this.halfGroupWidth : -this.halfGroupWidth;
+    return [anchorValue - padding, cursorValue + padding];
   }
 
   private formatValue(value: number): string {
@@ -392,13 +352,9 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     this.set((state) => ({ ...state, ...update }));
   }
 
-  private getZoomContext(): ZoomContext {
-    return { valuesCount: this.stopsCount, stopsBetweenPoints: this.stopsBetweenPoints };
-  }
-
   private dispatch(event: ZoomEvent) {
     const previous = this.interaction;
-    const { state, effects } = zoomReducer(previous, event, this.getZoomContext());
+    const { state, effects } = zoomReducer(previous, event, { valuesCount: this.values.length });
     if (state === previous && effects.length === 0) {
       return;
     }
@@ -441,12 +397,14 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
         this.announce(this.describeAnnouncement(effect.announcement));
         break;
       case "applyZoom": {
-        const range = this.getRangeBetweenStops(effect.fromIndex, effect.toIndex);
-        if (!range) {
+        const values = this.values;
+        const fromValue = values[effect.fromIndex];
+        const toValue = values[effect.toIndex];
+        if (fromValue === undefined || toValue === undefined) {
           break;
         }
-        const min = Math.min(...range);
-        const max = Math.max(...range);
+        const min = Math.min(fromValue, toValue);
+        const max = Math.max(fromValue, toValue);
         this.announce(
           this.labels.zoomRangeChangeAnnouncementText?.(this.formatValue(min), this.formatValue(max)) ?? "",
         );
@@ -467,15 +425,12 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   }
 
   private describeAnnouncement(announcement: ZoomAnnouncement): string {
+    const values = this.values;
     switch (announcement.type) {
       case "zoomModeEntered":
-        return (
-          this.labels.zoomModeEnteredAnnouncementText?.(this.formatValue(this.getPointAtStop(announcement.index))) ?? ""
-        );
+        return this.labels.zoomModeEnteredAnnouncementText?.(this.formatValue(values[announcement.index])) ?? "";
       case "startPointSet":
-        return (
-          this.labels.zoomStartPointAnnouncementText?.(this.formatValue(this.getPointAtStop(announcement.index))) ?? ""
-        );
+        return this.labels.zoomStartPointAnnouncementText?.(this.formatValue(values[announcement.index])) ?? "";
       case "zoomModeExited":
         return this.labels.zoomModeExitedAnnouncementText ?? "";
     }
@@ -506,66 +461,68 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   private syncOverlay() {
     const chart = this.context.chartOrNull as null | Highcharts.Chart;
     const xAxis = this.xAxis;
-    const selection = getSelectionStops(this.interaction, this.getZoomContext());
-    if (!chart || !xAxis || !selection || this.interaction.mode.type === "inactive") {
+    const values = this.values;
+    const { mode, press } = this.interaction;
+    const drag = press?.dragging ? press : null;
+    if (!chart || !xAxis || mode.type === "inactive") {
       this.hideOverlay();
-      if (chart && xAxis && selection && selection.anchorIndex !== null) {
-        const { anchorIndex, cursorIndex } = selection;
-        const selected = this.getRangeBetweenStops(anchorIndex, cursorIndex);
-        const [anchorValue, cursorValue] = this.getSelectionEdges(anchorIndex, cursorIndex, selected);
-        this.drawSelection(chart, xAxis, anchorValue, cursorValue);
+      if (chart && xAxis && drag) {
+        const edges = this.getSelectionEdges(values[drag.startIndex], values[drag.currentIndex]);
+        this.drawSelection(chart, xAxis, edges);
         this.selectionEnd.rect(chart.renderer, {
           ...Styles.zoomSelectionDivider,
-          ...getDividerRect(chart, xAxis, cursorValue),
+          ...getDividerRect(chart, xAxis, edges[1]),
           class: testClasses["zoom-selection-end"],
         });
       }
       return;
     }
-    const { anchorIndex, cursorIndex } = selection;
     const origin = { left: chart.container.offsetLeft, top: chart.container.offsetTop };
-    const selected = this.getRangeBetweenStops(anchorIndex, cursorIndex);
-    const [anchorValue, cursorValue] = this.getSelectionEdges(anchorIndex, cursorIndex, selected);
+    const cursorValue = values[drag ? drag.currentIndex : mode.cursorIndex];
+    const anchorIndex = drag ? drag.startIndex : mode.type === "pendingSecondInput" ? mode.startIndex : null;
+    const anchorValue = anchorIndex === null ? null : values[anchorIndex];
     const plot = { x: chart.plotLeft, y: chart.plotTop, width: chart.plotWidth, height: chart.plotHeight };
     applyRect(this.cursorElement, plot, origin);
-    applyRect(this.cursorLineElement, getDividerRect(chart, xAxis, cursorValue), { left: -plot.x, top: -plot.y });
-    this.drawSelection(chart, xAxis, anchorValue, cursorValue);
+    const edges = anchorValue === null ? null : this.getSelectionEdges(anchorValue, cursorValue);
+    const coversGroup = !edges && this.halfGroupWidth > 0;
+    const cursorRect = coversGroup
+      ? getBandRect(chart, xAxis, ...this.getSelectionEdges(cursorValue, cursorValue))
+      : getDividerRect(chart, xAxis, edges ? edges[1] : cursorValue);
+    this.cursorLineElement?.classList.toggle(styles["chart-zoom-cursor-group"], coversGroup);
+    applyRect(this.cursorLineElement, cursorRect, { left: -plot.x, top: -plot.y });
+    this.drawSelection(chart, xAxis, edges);
     const cursor = this.cursorElement;
     if (cursor) {
-      cursor.setAttribute("aria-valuemin", `${this.points[0]}`);
-      cursor.setAttribute("aria-valuemax", `${this.points[this.points.length - 1]}`);
-      cursor.setAttribute("aria-valuenow", `${selected ? selected[1] : this.getPointAtStop(cursorIndex)}`);
+      cursor.setAttribute("aria-valuemin", `${values[0]}`);
+      cursor.setAttribute("aria-valuemax", `${values[values.length - 1]}`);
+      cursor.setAttribute("aria-valuenow", `${cursorValue}`);
       cursor.setAttribute(
         "aria-valuetext",
-        selected
-          ? (this.labels.zoomSelectionAnnouncementText?.(
-              this.formatValue(selected[0]),
-              this.formatValue(selected[1]),
-            ) ?? "")
-          : this.formatValue(this.getPointAtStop(cursorIndex)),
+        anchorValue === null
+          ? this.formatValue(cursorValue)
+          : (this.labels.zoomSelectionAnnouncementText?.(
+              this.formatValue(anchorValue),
+              this.formatValue(cursorValue),
+            ) ?? ""),
       );
     }
   }
 
-  private drawSelection(
-    chart: Highcharts.Chart,
-    xAxis: Highcharts.Axis,
-    anchorValue: null | number,
-    cursorValue: number,
-  ) {
+  private drawSelection(chart: Highcharts.Chart, xAxis: Highcharts.Axis, edges: null | [number, number]) {
     this.selectionBand.hide();
     this.selectionStart.hide();
-    if (anchorValue === null) {
+    if (!edges) {
       return;
     }
+    const [selectionStart, selectionEnd] = edges;
     this.selectionBand.rect(chart.renderer, {
       ...Styles.zoomSelectionBand,
-      ...getBandRect(chart, xAxis, anchorValue, cursorValue),
+      ...getBandRect(chart, xAxis, selectionStart, selectionEnd),
       class: testClasses["zoom-selection"],
     });
     this.selectionStart.rect(chart.renderer, {
       ...Styles.zoomSelectionDivider,
-      ...getDividerRect(chart, xAxis, anchorValue),
+      ...getDividerRect(chart, xAxis, selectionStart),
       class: testClasses["zoom-selection-start"],
     });
   }
@@ -583,10 +540,12 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
 
   private onPlotPointerDown = (event: PointerEvent) => {
     this.pressClickPending = false;
-    if (!this.enabled || !canZoomInto(this.points.length) || (event.pointerType === "mouse" && event.button)) {
+    const values = this.values;
+    if (!this.enabled || !canZoomInto(values.length) || (event.pointerType === "mouse" && event.button)) {
       return;
     }
     const chart = this.context.chart();
+    const xAxis = chart.xAxis[0];
     const { chartX, chartY } = chart.pointer.normalize(event);
     if (!isInsidePlot(chart as Highcharts.Chart, chartX, chartY)) {
       return;
@@ -596,7 +555,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
       pointerType: event.pointerType,
       clientX: event.clientX,
       clientY: event.clientY,
-      index: findStopAtPointer(this.points, chart.xAxis[0], chartX, chartY),
+      index: findStopAtPointer(values, xAxis, chartX, chartY),
     });
     if (isZooming(this.interaction)) {
       this.pressClickPending = true;
@@ -623,13 +582,13 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     }
     const chart = this.context.chartOrNull;
     const xAxis = this.xAxis;
+    const values = this.values;
     if (!chart || !xAxis) {
       return;
     }
     const { chartX, chartY } = chart.pointer.normalize(event);
     if (isInsidePlot(chart as Highcharts.Chart, chartX, chartY)) {
-      const index = findStopAtPointer(this.points, xAxis, chartX, chartY);
-      this.dispatch({ type: "move", index: getStopAtPoint(this.interaction.mode, index, this.getZoomContext()) });
+      this.dispatch({ type: "move", index: findStopAtPointer(values, xAxis, chartX, chartY) });
     }
   };
 
@@ -647,7 +606,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   private findStopAtEvent(event: PointerEvent) {
     const chart = this.context.chart();
     const { chartX, chartY } = chart.pointer.normalize(event);
-    return findStopAtPointer(this.points, chart.xAxis[0], chartX, chartY);
+    return findStopAtPointer(this.values, chart.xAxis[0], chartX, chartY);
   }
 
   private onDocumentPointerUp = (event: PointerEvent) => {
@@ -738,27 +697,6 @@ function getBandRect(chart: SafeChart, xAxis: Highcharts.Axis, fromValue: number
     : { x: chart.plotLeft, y: start, width: chart.plotWidth, height: size };
 }
 
-function getStopValues(points: readonly number[], halfGroupWidth: number): number[] {
-  if (halfGroupWidth === 0 || points.length === 0) {
-    return [...points];
-  }
-  return [...points.map((point) => point - halfGroupWidth), points[points.length - 1] + halfGroupWidth];
-}
-
-function getHalfGroupWidth(xAxis: Highcharts.Axis, points: readonly number[]): number {
-  const hasColumns = xAxis.series.some((series) => series.visible && COLUMN_SERIES_TYPES.has(series.type));
-  if (!hasColumns || xAxis.options.type === "logarithmic") {
-    return 0;
-  }
-  let closest = Infinity;
-  for (let i = 1; i < points.length; i++) {
-    closest = Math.min(closest, points[i] - points[i - 1]);
-  }
-  return Number.isFinite(closest) ? closest / 2 : 0;
-}
-
-const COLUMN_SERIES_TYPES = new Set(["column", "errorbar"]);
-
 interface OverlayOrigin {
   left: number;
   top: number;
@@ -774,3 +712,22 @@ function applyRect(element: null | HTMLElement, rect: Rect, origin: OverlayOrigi
   element.style.width = `${rect.width}px`;
   element.style.height = `${rect.height}px`;
 }
+
+function getHalfGroupWidth(xAxis: Highcharts.Axis): number {
+  const visibleSeries = xAxis.series.filter((series) => series.visible);
+  if (!visibleSeries.some((series) => COLUMN_SERIES_TYPES.has(series.type)) || xAxis.options.type === "logarithmic") {
+    return 0;
+  }
+  let closest = Infinity;
+  for (const { points } of visibleSeries) {
+    for (let i = 1; i < points.length; i++) {
+      const distance = points[i].x - points[i - 1].x;
+      if (distance > 0) {
+        closest = Math.min(closest, distance);
+      }
+    }
+  }
+  return Number.isFinite(closest) ? closest / 2 : 0;
+}
+
+const COLUMN_SERIES_TYPES = new Set(["column", "errorbar"]);

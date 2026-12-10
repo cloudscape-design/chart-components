@@ -99,7 +99,7 @@ describe("CartesianChart: zoom selection, with other series types", () => {
     expect(getCursorAttributes().now).toBe("10");
 
     pressCursorKey(KeyCode.enter);
-    pressCursorKey(KeyCode.right, 3);
+    pressCursorKey(KeyCode.right, 2);
     pressCursorKey(KeyCode.enter);
     expect(getXExtremes()).toEqual({ min: 10, max: 30 });
     expect(onZoomRangeChange).toHaveBeenCalledWith(
