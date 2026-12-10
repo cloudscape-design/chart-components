@@ -332,7 +332,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
 
   private updateValues() {
     this.values = getCursorStops(this.context.derived, this.xAxis);
-    this.halfGroupWidth = this.xAxis ? getHalfGroupWidth(this.xAxis) : 0;
+    this.halfGroupWidth = this.xAxis ? getGroupWidth(this.xAxis) / 2 : 0;
   }
 
   private getSelectionEdges(anchorValue: number, cursorValue: number): [number, number] {
@@ -713,13 +713,14 @@ function applyRect(element: null | HTMLElement, rect: Rect, origin: OverlayOrigi
   element.style.height = `${rect.height}px`;
 }
 
-function getHalfGroupWidth(xAxis: Highcharts.Axis): number {
+function getGroupWidth(xAxis: Highcharts.Axis): number {
   const visibleSeries = xAxis.series.filter((series) => series.visible);
   if (!visibleSeries.some((series) => COLUMN_SERIES_TYPES.has(series.type)) || xAxis.options.type === "logarithmic") {
     return 0;
   }
-  const slotWidth = xAxis.options.type === "category" ? CATEGORY_SLOT_WIDTH : getClosestPointSpacing(visibleSeries);
-  return slotWidth / 2;
+  // A category axis places category i at x value i, and Highcharts gives every bar group the whole slot of its
+  // category, even when the categories next to it have no data. Other axes size the slot by the closest point spacing.
+  return xAxis.options.type === "category" ? 1 : getClosestPointSpacing(visibleSeries);
 }
 
 function getClosestPointSpacing(series: readonly Highcharts.Series[]): number {
@@ -736,5 +737,3 @@ function getClosestPointSpacing(series: readonly Highcharts.Series[]): number {
 }
 
 const COLUMN_SERIES_TYPES = new Set(["column", "errorbar"]);
-
-const CATEGORY_SLOT_WIDTH = 1;
