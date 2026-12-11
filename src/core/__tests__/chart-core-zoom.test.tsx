@@ -21,8 +21,10 @@ import {
 import { stubPlotGeometry } from "./plot-geometry";
 import { zoomMessages } from "./zoom-messages";
 import {
+  columnsAt,
   enterZoomMode,
   findZoomSvg,
+  getCursorRange,
   getZoomRangeAffordance,
   keyboardZoomToIndexes,
   pressCursorKey,
@@ -393,6 +395,19 @@ describe("CoreChart: zoom selection", () => {
     exitButton.click();
     expect(wrapper.findExitZoomButton()).toBe(null);
     expect(wrapper.findZoomButton()!.isDisabled()).toBe(true);
+  });
+
+  test("keeps the cursor on the columns on a logarithmic x-axis", () => {
+    renderChart({
+      ...defaultProps,
+      options: {
+        series: columnsAt([1, 10, 100]),
+        xAxis: { type: "logarithmic", min: 1, max: 100 },
+      },
+    });
+    enterZoomMode();
+
+    expect(getCursorRange()).toEqual([expect.closeTo(1, 1), expect.closeTo(1, 1)]);
   });
 
   test("moves the cursor to the point nearest on screen on a logarithmic x-axis", () => {

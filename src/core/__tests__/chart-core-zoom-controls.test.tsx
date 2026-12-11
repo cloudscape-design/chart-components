@@ -6,13 +6,21 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { KeyCode } from "@cloudscape-design/component-toolkit/internal";
 
+import "highcharts";
+import "highcharts/highcharts-more";
 import "@cloudscape-design/components/test-utils/dom";
-import { createChartWrapper as getChart, getCurrentChart, getXExtremes } from "./common";
+import { createChartWrapper as getChart, getXExtremes } from "./common";
 import { stubPlotGeometry } from "./plot-geometry";
 import {
+  columnSeries,
   dispatchPointer,
   enterZoomMode,
   findZoomSvg,
+  getCursorAttributes,
+  getCursorRange,
+  getOverlay,
+  getSelectedValues,
+  getVisibleRange,
   getZoomRangeAffordance,
   isVisible,
   keyboardZoomToIndexes,
@@ -78,25 +86,64 @@ describe("CoreChart: zoom selection, controls", () => {
     expect(onZoomRangeChange).toHaveBeenCalledWith(expect.objectContaining({ detail: { zoomRange: null } }));
   });
 
-  test("marks the zoomed columns with borders on the plot edges, past the padding around them", () => {
-    renderZoomChart({
-      zoom: { enabled: true },
-      series: [{ type: "column", name: "Column", data: [10, 20, 30, 25, 40] }],
-    });
+  test.each([
+    { name: "columns", series: columnSeries },
+    {
+      name: "a line with error bars",
+      series: [
+        { type: "line" as const, id: "line", name: "Line", data: [10, 20, 30, 25, 40] },
+        {
+          type: "errorbar" as const,
+          linkedTo: "line",
+          name: "Error",
+          data: [8, 18, 28, 23, 38].map((low) => [low, low + 4]),
+        },
+      ],
+    },
+  ])("selects the same range the zoomed chart shows for $name", ({ series }) => {
+    renderZoomChart({ zoom: { enabled: true }, series });
     enterZoomMode();
     pressCursorKey(KeyCode.right);
     pressCursorKey(KeyCode.enter);
-    pressCursorKey(KeyCode.right, 2);
-    const chart = getCurrentChart();
-    const selection = findZoomSvg("zoom-selection")!;
-    const selectionStart = Number(selection.getAttribute("x"));
-    const selectionEnd = selectionStart + Number(selection.getAttribute("width"));
-    expect(chart.xAxis[0].toValue(selectionStart)).toBeCloseTo(1);
-    expect(chart.xAxis[0].toValue(selectionEnd)).toBeCloseTo(3);
+    pressCursorKey(KeyCode.right, 3);
+    const selected = getSelectedValues();
+    expect(selected[0]).toBeLessThan(1);
+    expect(selected[1]).toBeGreaterThan(3);
 
     pressCursorKey(KeyCode.enter);
+    const zoomed = getVisibleRange();
+    expect(selected[0]).toBeCloseTo(zoomed[0]);
+    expect(selected[1]).toBeCloseTo(zoomed[1]);
+  });
+
+  test("covers the bar with the cursor, then moves the selection edge, reading the bar times", () => {
+    renderZoomChart({ zoom: { enabled: true }, series: columnSeries });
+    enterZoomMode();
+    pressCursorKey(KeyCode.right);
+    const cursorLine = getOverlay().cursor.firstElementChild!;
+    expect(getCursorRange()).toEqual([expect.closeTo(0.5), expect.closeTo(1.5)]);
+    expect(cursorLine).toHaveClass(styles["chart-zoom-cursor-group"]);
+
+    pressCursorKey(KeyCode.enter);
+    pressCursorKey(KeyCode.right);
+    expect(getCursorRange()).toEqual([expect.closeTo(2.5, 1), expect.closeTo(2.5, 1)]);
+    expect(cursorLine).not.toHaveClass(styles["chart-zoom-cursor-group"]);
+    expect(getSelectedValues()).toEqual([expect.closeTo(0.5), expect.closeTo(2.5)]);
+    expect(getCursorAttributes()).toEqual(
+      expect.objectContaining({ now: "2", text: "Selecting zoom range from 1 to 2." }),
+    );
+
+    pressCursorKey(KeyCode.left, 2);
+    expect(getCursorRange()).toEqual([expect.closeTo(-0.5, 1), expect.closeTo(-0.5, 1)]);
+    expect(getSelectedValues()).toEqual([expect.closeTo(-0.5), expect.closeTo(1.5)]);
+  });
+
+  test("marks the zoomed columns with borders on the plot edges, past the padding around them", () => {
+    renderZoomChart({ zoom: { enabled: true }, series: columnSeries });
+    keyboardZoomToIndexes(1, 4);
+    const selection = findZoomSvg("zoom-selection")!;
     expect(isVisible(selection)).toBe(false);
-    const plotEdges = [chart.plotLeft, chart.plotLeft + chart.plotWidth].map((pixel) => chart.xAxis[0].toValue(pixel));
+    const plotEdges = getVisibleRange();
     const [from, to] = getZoomRangeAffordance().boundaries!;
     expect(from).toBeCloseTo(plotEdges[0]);
     expect(to).toBeCloseTo(plotEdges[1]);

@@ -11,12 +11,16 @@ import { getSeriesData } from "../../../lib/components/internal/utils/highcharts
 import { createChartWrapper as getChart, getCurrentChart, getXExtremes, renderInRtl } from "./common";
 import { stubPlotGeometry } from "./plot-geometry";
 import {
+  columnsAt,
+  columnSeries,
   dispatchPointer,
   enterZoomMode,
   findZoomSvg,
   getCursorAttributes,
   getCursorLeft,
   getOverlay,
+  getSelectedValues,
+  getVisibleRange,
   isVisible,
   keyboardZoomToIndexes,
   onZoomRangeChange,
@@ -96,6 +100,72 @@ describe("CoreChart: zoom selection, pointer interaction", () => {
     pressCursorKey(KeyCode.enter);
     expect(getCursorAttributes().now).toBe("0");
     expect(isVisible(getOverlay().startDivider)).toBe(false);
+  });
+
+  test.each([
+    { name: "forward", mode: "outside zoom mode", from: 1.3, to: 3.3, zoomMode: false },
+    { name: "backward", mode: "outside zoom mode", from: 3.3, to: 1.3, zoomMode: false },
+    { name: "forward", mode: "in zoom mode", from: 1.3, to: 3.3, zoomMode: true },
+    { name: "backward", mode: "in zoom mode", from: 3.3, to: 1.3, zoomMode: true },
+  ])("includes the bars under the pointer at both ends of a $name drag $mode", ({ from, to, zoomMode }) => {
+    renderZoomChart({ zoom: { enabled: true }, series: columnSeries });
+    if (zoomMode) {
+      enterZoomMode();
+    }
+    dispatchPointer("pointerdown", from);
+    dispatchPointer("pointermove", to);
+    expect(getSelectedValues()).toEqual([expect.closeTo(0.5), expect.closeTo(3.5)]);
+
+    dispatchPointer("pointerup", to);
+    expect(getXExtremes()).toEqual({ min: 1, max: 3 });
+  });
+
+  test.each([
+    { name: "unevenly spaced", series: columnsAt([0, 1, 4, 5]), from: 0, to: 1, expected: [-0.5, 1.5] },
+    {
+      name: "sparse on a category axis",
+      series: columnsAt([0, 3, 6]),
+      xAxis: { type: "category" as const, categories: ["a", "b", "c", "d", "e", "f", "g"], min: 0, max: 6 },
+      from: 0,
+      to: 3,
+      expected: [-0.5, 3.5],
+    },
+    {
+      name: "interleaved",
+      series: [
+        { type: "column" as const, name: "A", data: [0, 2, 4].map((x) => ({ x, y: 10 })) },
+        { type: "column" as const, name: "B", data: [1, 3, 5].map((x) => ({ x, y: 10 })) },
+      ],
+      from: 1,
+      to: 3,
+      expected: [0, 4],
+    },
+  ])("selects the range the zoomed chart shows when the bars are $name", ({ series, xAxis, from, to, expected }) => {
+    renderZoomChart({ zoom: { enabled: true }, series, xAxis: xAxis ?? { min: 0, max: 5 } });
+    dispatchPointer("pointerdown", from);
+    dispatchPointer("pointermove", to);
+    expect(getSelectedValues()).toEqual(expected.map((value) => expect.closeTo(value)));
+
+    dispatchPointer("pointerup", to);
+    expect(getVisibleRange()).toEqual(expected.map((value) => expect.closeTo(value)));
+  });
+
+  test.each([
+    { name: "forward", from: 1.3, to: 3.3, firstBar: [0.5, 1.5] },
+    { name: "backward", from: 3.3, to: 1.3, firstBar: [2.5, 3.5] },
+  ])("includes both clicked bars when the range is set with two $name clicks", ({ from, to, firstBar }) => {
+    renderZoomChart({ zoom: { enabled: true }, series: columnSeries });
+    enterZoomMode();
+    dispatchPointer("pointerdown", from);
+    dispatchPointer("pointerup", from);
+    expect(getSelectedValues()).toEqual(firstBar.map((value) => expect.closeTo(value)));
+
+    dispatchPointer("pointermove", to);
+    expect(getSelectedValues()).toEqual([expect.closeTo(0.5), expect.closeTo(3.5)]);
+
+    dispatchPointer("pointerdown", to);
+    dispatchPointer("pointerup", to);
+    expect(getXExtremes()).toEqual({ min: 1, max: 3 });
   });
 
   test.each([

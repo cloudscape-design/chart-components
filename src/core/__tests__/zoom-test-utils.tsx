@@ -121,6 +121,24 @@ export function getCursorLeft() {
   return parseFloat((getOverlay().cursor.firstElementChild as HTMLElement).style.left);
 }
 
+export function getCursorRange() {
+  const chart = getCurrentChart();
+  const line = getOverlay().cursor.firstElementChild as HTMLElement;
+  const left = chart.plotLeft + parseFloat(line.style.left);
+  return [left, left + parseFloat(line.style.width)].map((pixel) => chart.xAxis[0].toValue(pixel));
+}
+
+export function getVisibleRange() {
+  const chart = getCurrentChart();
+  return [chart.plotLeft, chart.plotLeft + chart.plotWidth].map((pixel) => chart.xAxis[0].toValue(pixel));
+}
+
+export const columnSeries: ZoomTestSeries = [{ type: "column", name: "Column", data: [10, 20, 30, 25, 40] }];
+
+export function columnsAt(xs: readonly number[]): ZoomTestSeries {
+  return [{ type: "column", name: "Column", data: xs.map((x) => ({ x, y: 10 })) }];
+}
+
 export function seriesOfLength(count: number): ZoomTestSeries {
   return [{ type: "line", name: "Requests", data: Array.from({ length: count }, (_, x) => ({ x, y: x })) }];
 }
@@ -141,6 +159,14 @@ export function keyboardZoomToIndexes(startIndex: number, endIndex: number) {
   pressCursorKey(KeyCode.enter);
   pressCursorKey(KeyCode.right, endIndex - startIndex);
   pressCursorKey(KeyCode.enter);
+}
+
+export function getSelectedValues() {
+  const xAxis = getCurrentChart().xAxis[0];
+  const selection = findZoomSvg("zoom-selection")!;
+  const start = Number(selection.getAttribute("x"));
+  const values = [xAxis.toValue(start), xAxis.toValue(start + Number(selection.getAttribute("width")))];
+  return values.sort((a, b) => a - b);
 }
 
 export function findZoomSvg(className: string): null | SVGElement {

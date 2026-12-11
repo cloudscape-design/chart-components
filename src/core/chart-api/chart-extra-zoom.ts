@@ -29,6 +29,7 @@ import { CoreChartProps, Rect } from "../interfaces";
 import { isInsidePlot } from "../utils";
 import { ChartExtraContext } from "./chart-extra-context";
 
+import styles from "../styles.css.js";
 import testClasses from "../test-classes/styles.css.js";
 
 // The reactive state is used to propagate changes to the zoom controls and announcer components.
@@ -62,6 +63,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   private interaction: ZoomState = INACTIVE_ZOOM_STATE;
   private localExtremes: null | ZoomExtremes = null;
   private values: number[] = [];
+  private groupWidth = 0;
   // A press that sets a zoom boundary, or a drag that selects a range, is followed by a chart click, which can arrive
   // after zoom mode has ended. The pointer stays locked until that click, so that it does not pin a tooltip or reach
   // the consumer's click handler.
@@ -330,6 +332,12 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
 
   private updateValues() {
     this.values = getCursorStops(this.context.derived, this.xAxis);
+    this.groupWidth = this.xAxis ? getGroupWidth(this.xAxis) : 0;
+  }
+
+  private getSelectionEdges(anchorValue: number, cursorValue: number): [number, number] {
+    const padding = (anchorValue <= cursorValue ? this.groupWidth : -this.groupWidth) / 2;
+    return [anchorValue - padding, cursorValue + padding];
   }
 
   private formatValue(value: number): string {
@@ -459,10 +467,11 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     if (!chart || !xAxis || mode.type === "inactive") {
       this.hideOverlay();
       if (chart && xAxis && drag) {
-        this.drawSelection(chart, xAxis, values[drag.startIndex], values[drag.currentIndex]);
+        const edges = this.getSelectionEdges(values[drag.startIndex], values[drag.currentIndex]);
+        this.drawSelection(chart, xAxis, edges);
         this.selectionEnd.rect(chart.renderer, {
           ...Styles.zoomSelectionDivider,
-          ...getDividerRect(chart, xAxis, values[drag.currentIndex]),
+          ...getDividerRect(chart, xAxis, edges[1]),
           class: testClasses["zoom-selection-end"],
         });
       }
@@ -474,8 +483,18 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     const anchorValue = anchorIndex === null ? null : values[anchorIndex];
     const plot = { x: chart.plotLeft, y: chart.plotTop, width: chart.plotWidth, height: chart.plotHeight };
     applyRect(this.cursorElement, plot, origin);
-    applyRect(this.cursorLineElement, getDividerRect(chart, xAxis, cursorValue), { left: -plot.x, top: -plot.y });
-    this.drawSelection(chart, xAxis, anchorValue, cursorValue);
+    const edges = anchorValue === null ? null : this.getSelectionEdges(anchorValue, cursorValue);
+    const coversGroup = !edges && this.groupWidth > 0;
+    const cursorRect = coversGroup
+      ? getBandRect(chart, xAxis, ...this.getSelectionEdges(cursorValue, cursorValue))
+      : getDividerRect(chart, xAxis, edges ? edges[1] : cursorValue);
+    this.cursorLineElement?.classList.toggle(styles["chart-zoom-cursor-group"], coversGroup);
+    this.cursorLineElement?.classList.toggle(
+      styles["chart-zoom-cursor-group-inverted"],
+      coversGroup && !isXAxisHorizontal(xAxis),
+    );
+    applyRect(this.cursorLineElement, cursorRect, { left: -plot.x, top: -plot.y });
+    this.drawSelection(chart, xAxis, edges);
     const cursor = this.cursorElement;
     if (cursor) {
       cursor.setAttribute("aria-valuemin", `${values[0]}`);
@@ -493,25 +512,21 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     }
   }
 
-  private drawSelection(
-    chart: Highcharts.Chart,
-    xAxis: Highcharts.Axis,
-    anchorValue: null | number,
-    cursorValue: number,
-  ) {
+  private drawSelection(chart: Highcharts.Chart, xAxis: Highcharts.Axis, edges: null | [number, number]) {
     this.selectionBand.hide();
     this.selectionStart.hide();
-    if (anchorValue === null) {
+    if (!edges) {
       return;
     }
+    const [selectionStart, selectionEnd] = edges;
     this.selectionBand.rect(chart.renderer, {
       ...Styles.zoomSelectionBand,
-      ...getBandRect(chart, xAxis, anchorValue, cursorValue),
+      ...getBandRect(chart, xAxis, selectionStart, selectionEnd),
       class: testClasses["zoom-selection"],
     });
     this.selectionStart.rect(chart.renderer, {
       ...Styles.zoomSelectionDivider,
-      ...getDividerRect(chart, xAxis, anchorValue),
+      ...getDividerRect(chart, xAxis, selectionStart),
       class: testClasses["zoom-selection-start"],
     });
   }
@@ -701,3 +716,28 @@ function applyRect(element: null | HTMLElement, rect: Rect, origin: OverlayOrigi
   element.style.width = `${rect.width}px`;
   element.style.height = `${rect.height}px`;
 }
+
+function getGroupWidth(xAxis: Highcharts.Axis): number {
+  const visibleSeries = xAxis.series.filter((series) => series.visible);
+  if (!visibleSeries.some((series) => COLUMN_SERIES_TYPES.has(series.type)) || xAxis.options.type === "logarithmic") {
+    return 0;
+  }
+  // A category axis places category i at x value i, and Highcharts gives every bar group the whole slot of its
+  // category, even when the categories next to it have no data. Other axes size the slot by the closest point spacing.
+  return xAxis.options.type === "category" ? 1 : getClosestPointSpacing(visibleSeries);
+}
+
+function getClosestPointSpacing(series: readonly Highcharts.Series[]): number {
+  let closest = Infinity;
+  for (const { points } of series) {
+    for (let i = 1; i < points.length; i++) {
+      const distance = points[i].x - points[i - 1].x;
+      if (distance > 0) {
+        closest = Math.min(closest, distance);
+      }
+    }
+  }
+  return Number.isFinite(closest) ? closest : 0;
+}
+
+const COLUMN_SERIES_TYPES = new Set(["column", "errorbar"]);
