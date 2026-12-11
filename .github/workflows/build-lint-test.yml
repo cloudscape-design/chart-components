@@ -25,6 +25,24 @@ jobs:
       artifact-path: dist
       artifact-name: dev-pages
       skip-codeql: false
+  # The build job covers the Highcharts version from the lockfile (v12). This job checks the v13 peer range.
+  unit-highcharts-13:
+    name: Unit tests (Highcharts 13)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      HUSKY: 0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          package-manager-cache: false
+      - run: npm install
+      - run: npm install --no-save highcharts@13
+      - run: npm run build
+      - run: npm run test
   deploy:
     needs: build
     uses: cloudscape-design/actions/.github/workflows/deploy.yml@main
