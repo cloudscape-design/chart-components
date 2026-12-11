@@ -63,7 +63,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
   private interaction: ZoomState = INACTIVE_ZOOM_STATE;
   private localExtremes: null | ZoomExtremes = null;
   private values: number[] = [];
-  private halfGroupWidth = 0;
+  private groupWidth = 0;
   // A press that sets a zoom boundary, or a drag that selects a range, is followed by a chart click, which can arrive
   // after zoom mode has ended. The pointer stays locked until that click, so that it does not pin a tooltip or reach
   // the consumer's click handler.
@@ -332,11 +332,11 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
 
   private updateValues() {
     this.values = getCursorStops(this.context.derived, this.xAxis);
-    this.halfGroupWidth = this.xAxis ? getGroupWidth(this.xAxis) / 2 : 0;
+    this.groupWidth = this.xAxis ? getGroupWidth(this.xAxis) : 0;
   }
 
   private getSelectionEdges(anchorValue: number, cursorValue: number): [number, number] {
-    const padding = anchorValue <= cursorValue ? this.halfGroupWidth : -this.halfGroupWidth;
+    const padding = (anchorValue <= cursorValue ? this.groupWidth : -this.groupWidth) / 2;
     return [anchorValue - padding, cursorValue + padding];
   }
 
@@ -484,7 +484,7 @@ export class ChartExtraZoom extends AsyncStore<ReactiveZoomState> {
     const plot = { x: chart.plotLeft, y: chart.plotTop, width: chart.plotWidth, height: chart.plotHeight };
     applyRect(this.cursorElement, plot, origin);
     const edges = anchorValue === null ? null : this.getSelectionEdges(anchorValue, cursorValue);
-    const coversGroup = !edges && this.halfGroupWidth > 0;
+    const coversGroup = !edges && this.groupWidth > 0;
     const cursorRect = coversGroup
       ? getBandRect(chart, xAxis, ...this.getSelectionEdges(cursorValue, cursorValue))
       : getDividerRect(chart, xAxis, edges ? edges[1] : cursorValue);
