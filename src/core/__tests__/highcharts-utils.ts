@@ -43,7 +43,7 @@ export class HighchartsTestHelper {
 
   public getPlotLinesById(id: string) {
     return this.getChart()
-      .axes.flatMap((axis) => (axis as any).plotLinesAndBands)
+      .axes.flatMap((axis: any) => [...(axis.plotLinesAndBands ?? []), ...(axis.plotLines ?? [])])
       .filter((plotLine) => plotLine.options.id === id);
   }
 

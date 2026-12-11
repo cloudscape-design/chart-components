@@ -91,7 +91,7 @@ export function getPointZone(point: SafePoint): null | SeriesZonesOptionsObject 
   try {
     const seriesZones = "zones" in point.series ? point.series.zones : undefined;
     if (seriesZones && Array.isArray(seriesZones) && seriesZones.length > 0) {
-      return (point as Point).getZone();
+      return (point as Point).getZone() ?? null;
     }
   } catch {
     // no-op
