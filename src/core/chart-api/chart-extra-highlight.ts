@@ -224,15 +224,21 @@ function setPlotLinesState(chart: SafeChart, isActive: (lineId: string) => boole
 
 function iteratePlotLines(chart: SafeChart, cb: (lineId: string, line: Highcharts.PlotLineOrBand) => void) {
   chart.axes?.forEach((axis) => {
-    // The Highcharts `Axis.plotLinesAndBands` API is not covered with TS.
-    if ("plotLinesAndBands" in axis && Array.isArray(axis.plotLinesAndBands)) {
-      axis.plotLinesAndBands.forEach((line: Highcharts.PlotLineOrBand) => {
-        // We explicitly do not touch plot lines that have no ID, assuming those are decorative.
-        // Only plot lines that define ID can be dimmed when certain series get highlighted.
-        if (line.options.id) {
-          cb(line.options.id, line);
-        }
-      });
-    }
+    getAxisPlotLinesAndBands(axis).forEach((line) => {
+      // We explicitly do not touch plot lines that have no ID, assuming those are decorative.
+      // Only plot lines that define ID can be dimmed when certain series get highlighted.
+      if (line.options.id) {
+        cb(line.options.id, line);
+      }
+    });
   });
+}
+
+// The axis plot line collections are not covered with TS.
+// Highcharts 12 keeps them in `Axis.plotLinesAndBands`, Highcharts 13 in `Axis.plotLines` and `Axis.plotBands`.
+function getAxisPlotLinesAndBands(axis: Highcharts.Axis): Highcharts.PlotLineOrBand[] {
+  const collections: unknown[] = ["plotLinesAndBands", "plotLines", "plotBands"].map(
+    (key) => (axis as unknown as Record<string, unknown>)[key],
+  );
+  return collections.flatMap((collection) => (Array.isArray(collection) ? collection : []));
 }
