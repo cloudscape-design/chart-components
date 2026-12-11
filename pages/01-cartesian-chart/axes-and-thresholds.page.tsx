@@ -21,6 +21,9 @@ import { PageSettingsForm, useChartSettings } from "../common/page-settings";
 import { Page, PageSection } from "../common/templates";
 import pseudoRandom from "../utils/pseudo-random";
 
+// A fixed date keeps the datetime axes the same in every screenshot.
+const START_DATE = new Date("2025-01-01T00:00:00Z");
+
 export default function () {
   return (
     <Page
@@ -359,14 +362,14 @@ function DatetimeLinear() {
           type: "spline",
           name: "Demo",
           data: range(0, 50).map((i) => ({
-            x: addDays(new Date(), i).getTime(),
+            x: addDays(START_DATE, i).getTime(),
             y: Math.floor((pseudoRandom() + i / 25) * 50),
           })),
         },
         {
           type: "x-threshold",
           name: "X threshold",
-          value: addDays(new Date(), 25).getTime(),
+          value: addDays(START_DATE, 25).getTime(),
         },
         {
           type: "y-threshold",
@@ -400,7 +403,7 @@ function LinearDatetime() {
           name: "Demo",
           data: range(0, 50).map((i) => ({
             x: Math.floor((pseudoRandom() + i / 25) * 50),
-            y: addDays(new Date(), i).getTime(),
+            y: addDays(START_DATE, i).getTime(),
           })),
         },
         {
@@ -411,7 +414,7 @@ function LinearDatetime() {
         {
           type: "y-threshold",
           name: "Y threshold",
-          value: addDays(new Date(), 25).getTime(),
+          value: addDays(START_DATE, 25).getTime(),
         },
       ]}
       xAxis={{
@@ -444,20 +447,20 @@ function DatetimeDatetime() {
               range(0, 10)
                 .filter((i) => !(i % 2))
                 .map((y) => ({
-                  x: addDays(new Date(), x).getTime(),
-                  y: subYears(addDays(new Date(), y), 1).getTime(),
+                  x: addDays(START_DATE, x).getTime(),
+                  y: subYears(addDays(START_DATE, y), 1).getTime(),
                 })),
             ),
         },
         {
           type: "x-threshold",
           name: "X threshold",
-          value: addDays(new Date(), 5).getTime(),
+          value: addDays(START_DATE, 5).getTime(),
         },
         {
           type: "y-threshold",
           name: "Y threshold",
-          value: subYears(addDays(new Date(), 5), 1).getTime(),
+          value: subYears(addDays(START_DATE, 5), 1).getTime(),
         },
       ]}
       xAxis={{
@@ -555,14 +558,14 @@ function DatetimeLog() {
           type: "spline",
           name: "Demo",
           data: range(0, 50).map((i) => ({
-            x: addDays(new Date(), i).getTime(),
+            x: addDays(START_DATE, i).getTime(),
             y: Math.floor((pseudoRandom() + i / 25) * 50),
           })),
         },
         {
           type: "x-threshold",
           name: "X threshold",
-          value: addDays(new Date(), 25).getTime(),
+          value: addDays(START_DATE, 25).getTime(),
         },
         {
           type: "y-threshold",
@@ -594,7 +597,7 @@ function LogDatetime() {
           name: "Demo",
           data: range(0, 50).map((i) => ({
             x: Math.floor((pseudoRandom() + i / 25) * 50),
-            y: addDays(new Date(), i).getTime(),
+            y: addDays(START_DATE, i).getTime(),
           })),
         },
         {
@@ -605,7 +608,7 @@ function LogDatetime() {
         {
           type: "y-threshold",
           name: "Y threshold",
-          value: addDays(new Date(), 25).getTime(),
+          value: addDays(START_DATE, 25).getTime(),
         },
       ]}
       xAxis={{
@@ -630,12 +633,12 @@ function DatetimeCategory() {
         {
           type: "line",
           name: "Demo",
-          data: range(0, 10).map((i) => ({ x: addDays(new Date(), i).getTime(), y: Math.abs(i - 5) })),
+          data: range(0, 10).map((i) => ({ x: addDays(START_DATE, i).getTime(), y: Math.abs(i - 5) })),
         },
         {
           type: "x-threshold",
           name: "X threshold",
-          value: addDays(new Date(), 5).getTime(),
+          value: addDays(START_DATE, 5).getTime(),
         },
         {
           type: "y-threshold",
@@ -665,7 +668,7 @@ function CategoryDatetime() {
         {
           type: "scatter",
           name: "Demo",
-          data: range(0, 10).map((i) => ({ x: Math.abs(i - 5), y: addDays(new Date(), i).getTime() })),
+          data: range(0, 10).map((i) => ({ x: Math.abs(i - 5), y: addDays(START_DATE, i).getTime() })),
         },
         {
           type: "x-threshold",
@@ -675,7 +678,7 @@ function CategoryDatetime() {
         {
           type: "y-threshold",
           name: "Y threshold",
-          value: addDays(new Date(), 5).getTime(),
+          value: addDays(START_DATE, 5).getTime(),
         },
       ]}
       xAxis={{
