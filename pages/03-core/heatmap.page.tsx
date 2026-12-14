@@ -9,7 +9,8 @@ import pseudoRandom from "../utils/pseudo-random";
 const INSTANCE_COUNT = 10;
 const PERIOD = 60000; // 1 minute in ms
 const POINTS_PER_INSTANCE = 100;
-const START_TIME = Date.now() - POINTS_PER_INSTANCE * PERIOD;
+// A fixed start keeps the time axis the same in every screenshot.
+const START_TIME = new Date("2025-01-01T00:00:00Z").getTime();
 
 function generateHeatmapData() {
   const instances = Array.from({ length: INSTANCE_COUNT }, (_, i) => `i-${String(i).padStart(16, "0")}`);
