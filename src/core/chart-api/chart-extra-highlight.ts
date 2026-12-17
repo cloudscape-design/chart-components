@@ -5,10 +5,13 @@ import type Highcharts from "highcharts";
 
 import * as Styles from "../../internal/chart-styles";
 import {
+  asSankeyPoint,
   getChartSeries,
   getLinkedSeries,
   getMasterSeries,
+  getSankeySeriesNodes,
   getSeriesData,
+  isSankeyNodePoint,
   SafeChart,
   SafeSeries,
 } from "../../internal/utils/highcharts";
@@ -51,6 +54,18 @@ export class ChartExtraHighlight {
           if (itemIdsSet.has(getPointId(p))) {
             this.setPointState(p, "hover");
           }
+        }
+      }
+      // In sankey charts it is the nodes that are shown in the legend. Highlighting a node dims every
+      // node and link that the node does not touch.
+      else if (s.type === "sankey") {
+        for (const node of getSankeySeriesNodes(s)) {
+          this.setPointState(node, node.id !== undefined && itemIdsSet.has(node.id) ? "hover" : "inactive");
+        }
+        for (const link of getSeriesData(s)) {
+          const { from, to } = asSankeyPoint(link);
+          const linkActive = (from !== undefined && itemIdsSet.has(from)) || (to !== undefined && itemIdsSet.has(to));
+          this.setPointState(link, linkActive ? "hover" : "inactive");
         }
       } else {
         const seriesActive = itemIdsSet.has(getSeriesId(s));
@@ -104,6 +119,17 @@ export class ChartExtraHighlight {
         }
         this.setPointState(point, "hover");
       }
+      // For sankey charts we dim every node and link other than the hovered one. A hovered link keeps
+      // the nodes it connects highlighted, so that the reader can see where the flow goes.
+      else if (s.type === "sankey") {
+        const activeNodeIds = getActiveSankeyNodeIds(point);
+        for (const node of getSankeySeriesNodes(s)) {
+          this.setPointState(node, node.id !== undefined && activeNodeIds.has(node.id) ? "hover" : "inactive");
+        }
+        for (const link of getSeriesData(s)) {
+          this.setPointState(link, link === point ? "hover" : "inactive");
+        }
+      }
       // For column series we ensure only one group/stack that matches selected X is highlighted.
       else if (s.type === "column") {
         for (const d of getSeriesData(s)) {
@@ -122,6 +148,10 @@ export class ChartExtraHighlight {
       this.setSeriesState(s, "");
       for (const p of getSeriesData(s)) {
         this.setPointState(p, "");
+      }
+      // Sankey nodes are not part of the series data, so they are cleared separately.
+      for (const node of getSankeySeriesNodes(s)) {
+        this.setPointState(node, "");
       }
     }
     setPlotLinesState(this.context.chart(), () => true);
@@ -197,7 +227,7 @@ export class ChartExtraHighlight {
         (overridden as SeriesSetStateWithLock)[SET_STATE_LOCK] = true;
         s.setState = overridden;
       }
-      for (const d of getSeriesData(s)) {
+      for (const d of [...getSeriesData(s), ...getSankeySeriesNodes(s)]) {
         if ((d.setState as PointSetStateWithLock)[SET_STATE_LOCK] === undefined) {
           const original = d.setState;
           // The overridden setState method does nothing unless setState[SET_STATE_LOCK] === false.
@@ -212,6 +242,14 @@ export class ChartExtraHighlight {
       }
     }
   };
+}
+
+// Returns the ids of the sankey nodes that stay highlighted for the given point: the node itself when a
+// node is hovered, and both endpoints when a link is hovered.
+function getActiveSankeyNodeIds(point: Highcharts.Point): Set<string> {
+  const sankeyPoint = asSankeyPoint(point);
+  const nodeIds = isSankeyNodePoint(point) ? [sankeyPoint.id] : [sankeyPoint.from, sankeyPoint.to];
+  return new Set(nodeIds.filter((id): id is string => id !== undefined));
 }
 
 // The cartesian chart thresholds are represented with invisible series and visible plot lines.

@@ -8,7 +8,14 @@ import { ChartSeriesMarker, ChartSeriesMarkerType } from "../../internal/compone
 import { ChartSeriesMarkerStatus } from "../../internal/components/series-marker/interfaces";
 import { fireNonCancelableEvent } from "../../internal/events";
 import AsyncStore from "../../internal/utils/async-store";
-import { getChartSeries, getMasterSeries, getSeriesData, SafeChart } from "../../internal/utils/highcharts";
+import {
+  asSankeyPoint,
+  getChartSeries,
+  getMasterSeries,
+  getSeriesData,
+  isSankeyNodePoint,
+  SafeChart,
+} from "../../internal/utils/highcharts";
 import { isEqualArrays } from "../../internal/utils/utils";
 import { CoreChartProps } from "../interfaces";
 import { getChartLegendItems, getPointId, getSeriesId } from "../utils";
@@ -59,7 +66,16 @@ export class ChartExtraLegend extends AsyncStore<ReactiveLegendState> {
   // Updates legend highlight state when chart's point is highlighted.
   public onHighlightPoint = (point: Highcharts.Point) => {
     const masterSeries = getMasterSeries(point);
-    const visibleItems = point.series.type === "pie" ? [getPointId(point)] : [getSeriesId(masterSeries)];
+    const visibleItems = (() => {
+      // The sankey legend lists nodes. A highlighted node matches its own legend item, and a highlighted
+      // link matches the legend items of both nodes it connects.
+      if (point.series.type === "sankey") {
+        const sankeyPoint = asSankeyPoint(point);
+        const nodeIds = isSankeyNodePoint(point) ? [sankeyPoint.id] : [sankeyPoint.from, sankeyPoint.to];
+        return nodeIds.filter((id): id is string => id !== undefined);
+      }
+      return point.series.type === "pie" ? [getPointId(point)] : [getSeriesId(masterSeries)];
+    })();
     this.onHighlightItems(visibleItems);
   };
 

@@ -5,7 +5,7 @@ import type Highcharts from "highcharts";
 
 import { getChartSeries, isPointVisible, SafeChart } from "../../internal/utils/highcharts";
 import { DebouncedCall } from "../../internal/utils/utils";
-import { isInsidePlot } from "../utils";
+import { isInsidePlot, isUngroupedSeriesType } from "../utils";
 import { ChartExtraContext } from "./chart-extra-context";
 
 const HOVER_LOST_DELAY = 25;
@@ -84,8 +84,8 @@ export class ChartExtraPointer {
       return;
     }
     const chart = this.context.chart();
-    // In pie charts there is no support for groups - only a single point can be hovered at a time.
-    if (getChartSeries(chart).some((s) => s.type === "pie")) {
+    // In pie and sankey charts there is no support for groups - only a single point can be hovered at a time.
+    if (getChartSeries(chart).some((s) => isUngroupedSeriesType(s.type))) {
       return;
     }
     // The plotX and plotY are pointer coordinates, normalized against the chart plot.

@@ -1350,6 +1350,520 @@ If a segment doesn't have an ID, its name is used. When using this property, man
 }
 `;
 
+exports[`definition for sankey-chart matches the snapshot > sankey-chart 1`] = `
+{
+  "dashCaseName": "sankey-chart",
+  "events": [
+    {
+      "cancelable": false,
+      "description": "A callback function, triggered when nodes visibility changes as a result of user interaction with the legend or filter.",
+      "detailInlineType": {
+        "name": "{ visibleNodes: Array<string>; }",
+        "properties": [
+          {
+            "name": "visibleNodes",
+            "optional": false,
+            "type": "Array<string>",
+          },
+        ],
+        "type": "object",
+      },
+      "detailType": "{ visibleNodes: Array<string>; }",
+      "name": "onVisibleNodesChange",
+    },
+  ],
+  "functions": [
+    {
+      "description": "Controls nodes visibility and works with both controlled and uncontrolled visibility modes.",
+      "name": "setVisibleNodes",
+      "parameters": [
+        {
+          "name": "visibleNodes",
+          "type": "ReadonlyArray<string>",
+        },
+      ],
+      "returnType": "void",
+    },
+    {
+      "description": "Functions similarly to \`setVisibleNodes\`, but applies to all nodes and doesn't require node IDs as input.
+Use this when implementing clear-filter actions in no-match states.",
+      "name": "showAllNodes",
+      "parameters": [],
+      "returnType": "void",
+    },
+  ],
+  "name": "SankeyChart",
+  "properties": [
+    {
+      "description": "Defines the ARIA description of the chart container.
+This property corresponds to [accessibility.description](https://api.highcharts.com/highcharts/accessibility.description),
+and requires the [accessibility module](https://www.highcharts.com/docs/accessibility/accessibility-module).",
+      "name": "ariaDescription",
+      "optional": true,
+      "type": "string",
+    },
+    {
+      "description": "Defines the ARIA label for the chart container.
+This property corresponds to [lang.chartContainerLabel](https://api.highcharts.com/highcharts/lang.accessibility.chartContainerLabel),
+and requires the [accessibility module](https://www.highcharts.com/docs/accessibility/accessibility-module).",
+      "name": "ariaLabel",
+      "optional": true,
+      "type": "string",
+    },
+    {
+      "description": "The height of the chart plot in pixels. It does not include legend and filter.",
+      "name": "chartHeight",
+      "optional": true,
+      "type": "number",
+    },
+    {
+      "description": "Defines the minimum allowed height of the chart plot. Use this when \`fitHeight=true\` to
+prevent the chart plot from becoming too small to display its content. When the parent
+container is shorter than the minimum height, a vertical scrollbar appears automatically.",
+      "name": "chartMinHeight",
+      "optional": true,
+      "type": "number",
+    },
+    {
+      "description": "Defines the minimum allowed width of the chart plot. When the parent container is narrower than the
+minimum width, the horizontal scrollbar is automatically added.",
+      "name": "chartMinWidth",
+      "optional": true,
+      "type": "number",
+    },
+    {
+      "description": "Defines options for filtering in the chart, including:
+* \`seriesFilter\` (optional, boolean) - Displays default series filter at the top of the chart.
+* \`additionalFilters\` (optional, slot) - A slot for custom chart filters at the top of the chart.",
+      "inlineType": {
+        "name": "BaseFilterOptions",
+        "properties": [
+          {
+            "name": "additionalFilters",
+            "optional": true,
+            "type": "React.ReactNode",
+          },
+          {
+            "name": "seriesFilter",
+            "optional": true,
+            "type": "boolean",
+          },
+        ],
+        "type": "object",
+      },
+      "name": "filter",
+      "optional": true,
+      "type": "BaseFilterOptions",
+    },
+    {
+      "defaultValue": "false",
+      "description": "The chart automatically adjusts its height to fill the parent container when this property is set.",
+      "name": "fitHeight",
+      "optional": true,
+      "type": "boolean",
+    },
+    {
+      "description": "The Highcharts instance, which can be obtained using \`import Highcharts from "highcharts"\`.
+Supported Highcharts versions: 12.",
+      "name": "highcharts",
+      "optional": false,
+      "type": "object | null",
+    },
+    {
+      "description": "An object that contains all of the localized strings required by the component.",
+      "i18nTag": true,
+      "inlineType": {
+        "name": "SankeyI18nStrings",
+        "properties": [
+          {
+            "name": "chartRoleDescription",
+            "optional": true,
+            "type": "string",
+          },
+          {
+            "name": "detailPopoverDismissAriaLabel",
+            "optional": true,
+            "type": "string",
+          },
+          {
+            "name": "errorText",
+            "optional": true,
+            "type": "string",
+          },
+          {
+            "name": "legendAriaLabel",
+            "optional": true,
+            "type": "string",
+          },
+          {
+            "name": "linkRoleDescription",
+            "optional": true,
+            "type": "string",
+          },
+          {
+            "name": "loadingText",
+            "optional": true,
+            "type": "string",
+          },
+          {
+            "name": "nodeRoleDescription",
+            "optional": true,
+            "type": "string",
+          },
+          {
+            "name": "recoveryText",
+            "optional": true,
+            "type": "string",
+          },
+          {
+            "name": "seriesFilterLabel",
+            "optional": true,
+            "type": "string",
+          },
+          {
+            "name": "seriesFilterPlaceholder",
+            "optional": true,
+            "type": "string",
+          },
+          {
+            "name": "seriesFilterSelectedAriaLabel",
+            "optional": true,
+            "type": "string",
+          },
+        ],
+        "type": "object",
+      },
+      "name": "i18nStrings",
+      "optional": true,
+      "type": "SankeyI18nStrings",
+    },
+    {
+      "defaultValue": "false",
+      "description": "Draws the flows from top to bottom instead of from left to right. Use it when the chart has more
+columns than fit the available width, or when the surrounding layout is taller than it is wide.
+This property corresponds to [chart.inverted](https://api.highcharts.com/highcharts/chart.inverted).",
+      "name": "inverted",
+      "optional": true,
+      "type": "boolean",
+    },
+    {
+      "description": "Defines chart legend options, including:
+* \`enabled\` (optional, boolean) - Hides legend when set to \`false\`.
+* \`title\` (optional, string) - Visible label, shown above the legend.
+* \`actions\` (optional, slot) - A slot before the legend that can be used to render custom actions.",
+      "inlineType": {
+        "name": "BaseLegendOptions",
+        "properties": [
+          {
+            "name": "actions",
+            "optional": true,
+            "type": "React.ReactNode",
+          },
+          {
+            "name": "enabled",
+            "optional": true,
+            "type": "boolean",
+          },
+          {
+            "name": "title",
+            "optional": true,
+            "type": "string",
+          },
+        ],
+        "type": "object",
+      },
+      "name": "legend",
+      "optional": true,
+      "type": "BaseLegendOptions",
+    },
+    {
+      "description": "Defines options to represent empty, no-match, loading, and error state of the chart, including:
+* \`statusType\` (optional, "finished" | "loading" | "error") - Specifies the current status of loading data.
+* \`empty\` (optional, ReactNode) - Content displayed when the chart data is empty.
+* \`noMatch\` (optional, ReactNode) - Content displayed when there is no data to display due to the built-in filtering.
+* \`loading\` (optional, ReactNode) - Content displayed when \`statusType="loading"\`. If omitted, the default loading state
+is shown, using \`i18n.loadingText\` or built-in i18n.
+* \`error\` (optional, ReactNode) - Content displayed when \`statusType="error"\`. If omitted, the default error state
+is shown, using \`i18n.errorText\` and \`i18n.recoveryText\` (when \`onRecoveryClick\` is provided), or built-in i18n.
+* \`onRecoveryClick\` (optional, function) - Called when the user clicks the recovery button that appears when using default error
+state, and only if \`onRecoveryClick\` is provided. Use this to enable the user to retry a failed request or provide another option
+for the user to recover from the error.",
+      "inlineType": {
+        "name": "BaseNoDataOptions",
+        "properties": [
+          {
+            "name": "empty",
+            "optional": true,
+            "type": "React.ReactNode",
+          },
+          {
+            "name": "error",
+            "optional": true,
+            "type": "React.ReactNode",
+          },
+          {
+            "name": "loading",
+            "optional": true,
+            "type": "React.ReactNode",
+          },
+          {
+            "name": "noMatch",
+            "optional": true,
+            "type": "React.ReactNode",
+          },
+          {
+            "inlineType": {
+              "name": "NonCancelableEventHandler",
+              "parameters": [
+                {
+                  "name": "event",
+                  "type": "NonCancelableCustomEvent<Detail>",
+                },
+              ],
+              "returnType": "void",
+              "type": "function",
+            },
+            "name": "onRecoveryClick",
+            "optional": true,
+            "type": "NonCancelableEventHandler",
+          },
+          {
+            "inlineType": {
+              "name": ""finished" | "loading" | "error"",
+              "type": "union",
+              "values": [
+                "finished",
+                "loading",
+                "error",
+              ],
+            },
+            "name": "statusType",
+            "optional": true,
+            "type": "string",
+          },
+        ],
+        "type": "object",
+      },
+      "name": "noData",
+      "optional": true,
+      "type": "BaseNoDataOptions",
+    },
+    {
+      "description": "A function determining the node description displayed on the chart below the node title.",
+      "inlineType": {
+        "name": "(props: SankeyChartProps.NodeDescriptionRenderProps) => string",
+        "parameters": [
+          {
+            "name": "props",
+            "type": "SankeyChartProps.NodeDescriptionRenderProps",
+          },
+        ],
+        "returnType": "string",
+        "type": "function",
+      },
+      "name": "nodeDescription",
+      "optional": true,
+      "type": "((props: SankeyChartProps.NodeDescriptionRenderProps) => string)",
+    },
+    {
+      "description": "A function that determines the title of a node displayed on the chart. The title appears above the node
+description defined by \`nodeDescription\`. By default, it displays the node name. You can hide the title
+by returning an empty string from the function.",
+      "inlineType": {
+        "name": "(props: SankeyChartProps.NodeDescriptionRenderProps) => string",
+        "parameters": [
+          {
+            "name": "props",
+            "type": "SankeyChartProps.NodeDescriptionRenderProps",
+          },
+        ],
+        "returnType": "string",
+        "type": "function",
+      },
+      "name": "nodeTitle",
+      "optional": true,
+      "type": "((props: SankeyChartProps.NodeDescriptionRenderProps) => string)",
+    },
+    {
+      "description": "Defines series options of the chart.
+This property corresponds to [series.sankey](https://api.highcharts.com/highcharts/series.sankey).
+
+The series takes the flows between nodes as \`data\`, where each entry declares \`from\`, \`to\`, and \`weight\`.
+The nodes are derived from the flows. Use the optional \`nodes\` property to give a node a visible name,
+a color, or a fixed column.
+
+The sankey series requires the Highcharts [sankey module](https://www.highcharts.com/docs/chart-and-series-types/sankey-diagram),
+which you load with \`import "highcharts/modules/sankey"\`.",
+      "inlineType": {
+        "name": "SankeySeriesOptions",
+        "properties": [
+          {
+            "name": "color",
+            "optional": true,
+            "type": "string",
+          },
+          {
+            "name": "data",
+            "optional": false,
+            "type": "ReadonlyArray<SankeyLinkOptions>",
+          },
+          {
+            "name": "id",
+            "optional": true,
+            "type": "string",
+          },
+          {
+            "name": "name",
+            "optional": false,
+            "type": "string",
+          },
+          {
+            "name": "nodes",
+            "optional": true,
+            "type": "ReadonlyArray<SankeyNodeOptions>",
+          },
+          {
+            "inlineType": {
+              "name": "sankey",
+              "type": "union",
+              "values": [
+                "sankey",
+              ],
+            },
+            "name": "type",
+            "optional": false,
+            "type": "string",
+          },
+        ],
+        "type": "object",
+      },
+      "name": "series",
+      "optional": false,
+      "type": "SankeySeriesOptions | null",
+    },
+    {
+      "description": "Defines tooltip options of the chart, including:
+* \`enabled\` - (optional, boolean) - Hides the tooltip when set to false.
+* \`size\` - (optional, "small" | "medium" | "large") - Specifies max tooltip size.
+* \`details\` - (optional, function) - Provides a list of key-value pairs as tooltip's body.
+* \`header\` - (optional, function) - Renders a custom tooltip header.
+* \`body\` - (optional, function) - Renders a custom tooltip body.
+* \`footer\` - (optional, function) - Renders a custom tooltip footer.
+
+Every tooltip function takes the hovered node or link, discriminated by its \`type\` property.",
+      "inlineType": {
+        "name": "SankeyChartProps.TooltipOptions",
+        "properties": [
+          {
+            "inlineType": {
+              "name": "(props: SankeyChartProps.TooltipSlotRenderProps) => React.ReactNode",
+              "parameters": [
+                {
+                  "name": "props",
+                  "type": "SankeyChartProps.TooltipSlotRenderProps",
+                },
+              ],
+              "returnType": "React.ReactNode",
+              "type": "function",
+            },
+            "name": "body",
+            "optional": true,
+            "type": "((props: SankeyChartProps.TooltipSlotRenderProps) => React.ReactNode)",
+          },
+          {
+            "inlineType": {
+              "name": "(props: SankeyChartProps.TooltipSlotRenderProps) => ReadonlyArray<BaseTooltipDetail>",
+              "parameters": [
+                {
+                  "name": "props",
+                  "type": "SankeyChartProps.TooltipSlotRenderProps",
+                },
+              ],
+              "returnType": "ReadonlyArray<BaseTooltipDetail>",
+              "type": "function",
+            },
+            "name": "details",
+            "optional": true,
+            "type": "((props: SankeyChartProps.TooltipSlotRenderProps) => ReadonlyArray<BaseTooltipDetail>)",
+          },
+          {
+            "name": "enabled",
+            "optional": true,
+            "type": "boolean",
+          },
+          {
+            "inlineType": {
+              "name": "(props: SankeyChartProps.TooltipSlotRenderProps) => React.ReactNode",
+              "parameters": [
+                {
+                  "name": "props",
+                  "type": "SankeyChartProps.TooltipSlotRenderProps",
+                },
+              ],
+              "returnType": "React.ReactNode",
+              "type": "function",
+            },
+            "name": "footer",
+            "optional": true,
+            "type": "((props: SankeyChartProps.TooltipSlotRenderProps) => React.ReactNode)",
+          },
+          {
+            "inlineType": {
+              "name": "(props: SankeyChartProps.TooltipSlotRenderProps) => React.ReactNode",
+              "parameters": [
+                {
+                  "name": "props",
+                  "type": "SankeyChartProps.TooltipSlotRenderProps",
+                },
+              ],
+              "returnType": "React.ReactNode",
+              "type": "function",
+            },
+            "name": "header",
+            "optional": true,
+            "type": "((props: SankeyChartProps.TooltipSlotRenderProps) => React.ReactNode)",
+          },
+          {
+            "inlineType": {
+              "name": ""small" | "medium" | "large"",
+              "type": "union",
+              "values": [
+                "small",
+                "medium",
+                "large",
+              ],
+            },
+            "name": "size",
+            "optional": true,
+            "type": "string",
+          },
+        ],
+        "type": "object",
+      },
+      "name": "tooltip",
+      "optional": true,
+      "type": "SankeyChartProps.TooltipOptions",
+    },
+    {
+      "description": "Specifies which nodes to show using their IDs. By default, all nodes are visible and managed by the component.
+Hiding a node also hides every flow that starts or ends at it. When using this property, manage state updates
+with \`onVisibleNodesChange\`.",
+      "name": "visibleNodes",
+      "optional": true,
+      "type": "ReadonlyArray<string>",
+    },
+  ],
+  "regions": [
+    {
+      "description": "Custom content that renders when \`highcharts=null\`. It renders a spinner if not defined.",
+      "isDefault": false,
+      "name": "fallback",
+    },
+  ],
+  "releaseStatus": "stable",
+}
+`;
+
 exports[`internal core API matches snapshot > internal-core-chart 1`] = `
 [
   {
@@ -1837,6 +2351,7 @@ Supported Highcharts versions: 12.",
           "values": [
             "CartesianI18nStrings",
             "PieI18nStrings",
+            "SankeyI18nStrings",
             "CoreI18nStrings",
           ],
         },

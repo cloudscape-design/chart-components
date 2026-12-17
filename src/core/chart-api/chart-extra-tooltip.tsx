@@ -128,10 +128,13 @@ export class ChartExtraTooltip extends AsyncStore<ReactiveTooltipState> {
     this.lastGroup = props.group;
 
     const chartType =
-      getChartSeries(this.context.chart()).find((s) => s.type === "pie" || s.type === "solidgauge")?.type ??
-      "cartesian";
+      getChartSeries(this.context.chart()).find(
+        (s) => s.type === "pie" || s.type === "solidgauge" || s.type === "sankey",
+      )?.type ?? "cartesian";
     if (chartType === "pie") {
       return this.updateTooltipCursorPie(props.group[0]);
+    } else if (chartType === "sankey") {
+      return this.updateTooltipCursorSankey(props.group[0]);
     } else if (chartType === "solidgauge") {
       return this.updateTooltipCursorGauge(props.group[0]);
     } else {
@@ -162,6 +165,12 @@ export class ChartExtraTooltip extends AsyncStore<ReactiveTooltipState> {
     // It is also expected that only "target" tooltip position is used for pie charts.
     const pointRect = getPieChartTargetPlacement(point);
     this.targetTrack.rect(this.context.chart().renderer, { ...pointRect, ...this.commonTrackAttrs });
+  };
+
+  // A sankey chart has no groups either. Its nodes and links are plain shapes, so their own rect
+  // positions the tooltip.
+  private updateTooltipCursorSankey = (point: Highcharts.Point) => {
+    this.targetTrack.rect(this.context.chart().renderer, { ...getPointRect(point), ...this.commonTrackAttrs });
   };
 
   private updateTooltipCursorGauge = (point: Highcharts.Point) => {

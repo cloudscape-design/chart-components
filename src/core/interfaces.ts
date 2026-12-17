@@ -196,6 +196,27 @@ export interface WithPieI18nStrings {
   i18nStrings?: PieI18nStrings;
 }
 
+export interface WithSankeyI18nStrings {
+  /**
+   * An object that contains all of the localized strings required by the component.
+   * @i18n
+   *
+   * Available properties:
+   * * `loadingText` (optional, string) - Text, displayed when the chart is loading, i.e. when `noData.statusType` is set to "loading".
+   * * `errorText` (optional, string) - Text, displayed when the chart is in error state, i.e. when `noData.statusType` is set to "error".
+   * * `recoveryText` (optional, string) - Text for the recovery button, displayed next to the error text.
+   * * `seriesFilterLabel` (optional, string) - Text for the visible label of the default node filter.
+   * * `seriesFilterPlaceholder` (optional, string) - Text for the default node filter placeholder.
+   * * `seriesFilterSelectedAriaLabel` (optional, string) - ARIA label of the default node filter which is appended to any option that is selected.
+   * * `legendAriaLabel` (optional, string) - ARIA label that is associated with the legend in case there is no visible `legend.title` defined.
+   * * `detailPopoverDismissAriaLabel` (optional, string) - ARIA label for the details popover dismiss button.
+   * * `chartRoleDescription` (optional, string) - Accessible role description of the chart plot area, e.g. "interactive chart".
+   * * `nodeRoleDescription` (optional, string) - Accessible role description of a node, e.g. "node".
+   * * `linkRoleDescription` (optional, string) - Accessible role description of a link between two nodes, e.g. "link".
+   */
+  i18nStrings?: SankeyI18nStrings;
+}
+
 export interface CartesianI18nStrings extends BaseI18nStrings {
   xAxisRoleDescription?: string;
   yAxisRoleDescription?: string;
@@ -215,6 +236,11 @@ export interface CartesianI18nStrings extends BaseI18nStrings {
 
 export interface PieI18nStrings extends BaseI18nStrings {
   segmentRoleDescription?: string;
+}
+
+export interface SankeyI18nStrings extends BaseI18nStrings {
+  nodeRoleDescription?: string;
+  linkRoleDescription?: string;
 }
 
 export interface BaseFilterOptions {
@@ -318,6 +344,27 @@ export interface PieSegmentOptions {
   id?: string;
   name: string;
   color?: string;
+}
+
+export interface SankeySeriesOptions extends BaseSeriesOptions {
+  type: "sankey";
+  data: readonly SankeyLinkOptions[];
+  nodes?: readonly SankeyNodeOptions[];
+}
+
+export interface SankeyLinkOptions {
+  from: string;
+  to: string;
+  weight: number;
+  id?: string;
+  color?: string;
+}
+
+export interface SankeyNodeOptions {
+  id: string;
+  name?: string;
+  color?: string;
+  column?: number;
 }
 
 export type PointDataItemType = null | number | PointDataItemOptions;
@@ -687,7 +734,7 @@ export namespace CoreChartProps {
     isApiCall: boolean;
   }
 
-  export type I18nStrings = CartesianI18nStrings & PieI18nStrings & CoreI18nStrings;
+  export type I18nStrings = CartesianI18nStrings & PieI18nStrings & SankeyI18nStrings & CoreI18nStrings;
 
   export type ZoomOptions = BaseZoomOptions;
 

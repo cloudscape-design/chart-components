@@ -288,6 +288,7 @@ export function InternalCoreChart({
         ...options.plotOptions?.pie,
         dataLabels: { ...Styles.pieSeriesDataLabels, ...options.plotOptions?.pie?.dataLabels },
       },
+      sankey: { ...Styles.sankeySeries, ...options.plotOptions?.sankey },
     },
     // We don't use Highcharts tooltip, but certain tooltip options such as tooltip.snap or tooltip.shared
     // affect the hovering behavior of Highcharts. That is only the case when the tooltip is not disabled,

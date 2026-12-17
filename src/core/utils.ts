@@ -6,9 +6,11 @@ import type Highcharts from "highcharts";
 import { ChartSeriesMarkerType } from "../internal/components/series-marker";
 import { ChartSeriesMarkerStatus } from "../internal/components/series-marker/interfaces";
 import {
+  asSankeyPoint,
   getChartSeries,
   getPointZone,
   getSeriesData,
+  isSankeyNodePoint,
   SafeChart,
   SafePoint,
   SafeSeries,
@@ -92,6 +94,43 @@ export function createBubbleMetadata(options: { sizeAxis?: string }): BubbleOpti
 export function getBubbleSeriesSizeAxis(series: SafeSeries): undefined | string {
   const { custom } = series.options as Highcharts.SeriesOptionsType & BubbleOptions;
   return custom?.awsui?.sizeAxis;
+}
+
+// The sankey chart shows its nodes in the legend and in the series filter, and lets the user hide them.
+// Highcharts only creates a node once a link refers to it, so a hidden node disappears from the chart
+// together with its links. We keep the full node list and the unfiltered data flag in the series custom
+// options, so that the legend keeps listing hidden nodes, and the no-data state can tell an empty chart
+// apart from a fully filtered one.
+export interface SankeyOptions {
+  custom: {
+    awsui: {
+      type: "sankey";
+      nodes: readonly SankeyLegendNode[];
+      hasData: boolean;
+    };
+  };
+}
+export interface SankeyLegendNode {
+  id: string;
+  name: string;
+  color: string;
+  visible: boolean;
+}
+export function createSankeyMetadata(options: { nodes: readonly SankeyLegendNode[]; hasData: boolean }): SankeyOptions {
+  return { custom: { awsui: { type: "sankey", ...options } } };
+}
+export function getSankeyMetadata(series: SafeSeries): null | SankeyOptions["custom"]["awsui"] {
+  return getSankeyOptionsMetadata(series.options);
+}
+export function getSankeyOptionsMetadata(options: { custom?: unknown }): null | SankeyOptions["custom"]["awsui"] {
+  const { custom } = options as Partial<SankeyOptions>;
+  return typeof custom === "object" && custom.awsui?.type === "sankey" ? custom.awsui : null;
+}
+
+// Pie and sankey series have no x axis, so the chart hovers, highlights, and navigates their points
+// one at a time instead of grouping points that share an x value.
+export function isUngroupedSeriesType(type?: string): boolean {
+  return type === "pie" || type === "sankey";
 }
 
 export function getPointMarkerType(point?: SafePoint): ChartSeriesMarkerType {
@@ -178,6 +217,25 @@ export function getChartLegendItems({
     if (series.type === "pie") {
       return;
     }
+    // The sankey series is not shown in the legend. Instead, we show its nodes, which we read from the
+    // series custom options so that the hidden ones keep their place in the legend.
+    const sankey = getSankeyMetadata(series);
+    if (sankey) {
+      for (const node of sankey.nodes) {
+        const status = getItemOptions(node.id).status;
+        legendItems.push({
+          id: node.id,
+          name: node.name,
+          markerType: "large-square",
+          color: node.color,
+          visible: node.visible,
+          isSecondary,
+          status,
+          markerAriaLabel: itemMarkerStatusAriaLabel?.(status),
+        });
+      }
+      return;
+    }
     // We only support errorbar series that are linked to other series. Those are not represented separately
     // in the legend, but can be controlled from the outside, using controllable items visibility API.
     if (series.type === "errorbar") {
@@ -259,6 +317,12 @@ export function getVisibleLegendItems(options: Highcharts.Options) {
       if (Array.isArray(series.data)) {
         series.data.forEach((point) => addLegendItem(point));
       }
+      return;
+    }
+    // The sankey series is not shown in the legend. Instead, we show its nodes.
+    const sankey = getSankeyOptionsMetadata(series);
+    if (sankey) {
+      sankey.nodes.forEach((node) => addLegendItem({ id: node.id, name: node.name }));
       return;
     }
     // We only support errorbar series that are linked to other series. Those are not represented separately
@@ -391,6 +455,10 @@ export function getPointAccessibleDescription(
     sizeAxis?: readonly CoreChartProps.SizeAxisOptions[];
   },
 ) {
+  // The sankey series sits on hidden axes, so it is matched before the cartesian branch below.
+  if (point.series.type === "sankey") {
+    return getSankeyPointAccessibleDescription(point, labels);
+  }
   if (point.series.xAxis && point.series.yAxis) {
     const formattedX = getFormatter(point.series.xAxis)(point.x);
     const formattedY = getFormatter(point.series.yAxis)(point.y);
@@ -408,6 +476,20 @@ export function getPointAccessibleDescription(
   } else {
     return "";
   }
+}
+
+// A sankey node announces its name and total weight. A sankey link announces both of its node names
+// and its own weight.
+function getSankeyPointAccessibleDescription(point: SafePoint, labels: ChartLabels) {
+  const sankeyPoint = asSankeyPoint(point);
+  if (isSankeyNodePoint(point)) {
+    const nodeLabel = labels.chartNodeLabel ? `${labels.chartNodeLabel} ` : "";
+    return `${nodeLabel}${point.name}, ${sankeyPoint.sum ?? 0}. ${point.series.name}`;
+  }
+  const linkLabel = labels.chartLinkLabel ? `${labels.chartLinkLabel} ` : "";
+  const fromName = sankeyPoint.fromNode?.name ?? sankeyPoint.from ?? "";
+  const toName = sankeyPoint.toNode?.name ?? sankeyPoint.to ?? "";
+  return `${linkLabel}${fromName} - ${toName}, ${sankeyPoint.weight ?? 0}. ${point.series.name}`;
 }
 
 export function getGroupAccessibleDescription(group: readonly SafePoint[]) {

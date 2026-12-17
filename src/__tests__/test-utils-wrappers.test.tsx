@@ -8,6 +8,7 @@ import path from "path";
 
 import CartesianChart from "../../lib/components/cartesian-chart";
 import PieChart from "../../lib/components/pie-chart";
+import SankeyChart from "../../lib/components/sankey-chart";
 import createWrapper from "../../lib/components/test-utils/dom";
 
 describe("Generate test utils ElementWrapper", () => {
@@ -34,6 +35,7 @@ test("finds charts by type", () => {
   render(<CartesianChart highcharts={highchartsOrNoHighcharts} series={[]} data-testid="c1" />);
   render(<CartesianChart highcharts={highchartsOrNoHighcharts} series={[]} data-testid="c2" />);
   render(<PieChart highcharts={highchartsOrNoHighcharts} series={null} data-testid="p1" />);
+  render(<SankeyChart highcharts={highchartsOrNoHighcharts} series={null} data-testid="s1" />);
 
   expect(createWrapper().findCartesianHighcharts()).not.toBe(null);
   expect(createWrapper().findCartesianHighcharts('[data-testid="c1"]')).not.toBe(null);
@@ -43,4 +45,8 @@ test("finds charts by type", () => {
   expect(createWrapper().findPieHighcharts()).not.toBe(null);
   expect(createWrapper().findPieHighcharts('[data-testid="p1"]')).not.toBe(null);
   expect(createWrapper().findAllPieHighcharts()).toHaveLength(1);
+
+  expect(createWrapper().findSankeyHighcharts()).not.toBe(null);
+  expect(createWrapper().findSankeyHighcharts('[data-testid="s1"]')).not.toBe(null);
+  expect(createWrapper().findAllSankeyHighcharts()).toHaveLength(1);
 });

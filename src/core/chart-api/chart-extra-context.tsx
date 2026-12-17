@@ -128,10 +128,13 @@ function computeDerivedState(chart: SafeChart): ChartExtraContext.DerivedState {
   const seriesPointsMap = new WeakMap<SafeSeries, Highcharts.Point[]>();
   for (const s of getChartSeries(chart)) {
     const allSeriesPoints = (allPointsInSeries.get(s) ?? []).sort(({ x: x1 }, { x: x2 }) => compareX(x1, x2));
+    // Highcharts gives every sankey link the same x value, so dropping points that share an x coordinate
+    // would leave a single navigable link. All sankey links are kept instead.
+    const dedupeByX = s.type !== "sankey";
     const usedXSet = new Set<number>();
     const navigableSeriesPoints = new Array<Highcharts.Point>();
     for (const point of allSeriesPoints) {
-      if (!usedXSet.has(point.x)) {
+      if (!dedupeByX || !usedXSet.has(point.x)) {
         navigableSeriesPoints.push(point);
         usedXSet.add(point.x); // We ignore points that share X coordinate.
       }

@@ -14,7 +14,7 @@ import * as Styles from "../../internal/chart-styles";
 import { isPointVisible, SafeSeries } from "../../internal/utils/highcharts";
 import { SVGRendererPool } from "../../internal/utils/renderer-utils";
 import { Rect } from "../interfaces";
-import { getGroupRect, getPointRect, isXThreshold } from "../utils";
+import { getGroupRect, getPointRect, isUngroupedSeriesType, isXThreshold } from "../utils";
 import { ChartExtraContext } from "./chart-extra-context";
 
 // In charts with many data points one can navigate faster by using Page Down/Up keys that
@@ -279,7 +279,7 @@ export class ChartExtraNavigation {
 
   private moveToParentGroup(point: Highcharts.Point) {
     const group = this.findMatchingGroup(point);
-    if (group.length > 0 && group[0].series.type !== "pie") {
+    if (group.length > 0 && !isUngroupedSeriesType(group[0].series.type)) {
       this.focusGroup(group);
     } else {
       this.focusChart();
@@ -398,8 +398,8 @@ export class ChartExtraNavigation {
     if (visiblePoints.length === 0) {
       this.focusChart();
     }
-    // In pie charts we only focus points, so moving focus to points and groups is equivalent.
-    else if (visiblePoints[0].series.type === "pie") {
+    // In pie and sankey charts we only focus points, so moving focus to points and groups is equivalent.
+    else if (isUngroupedSeriesType(visiblePoints[0].series.type)) {
       this.focusPoint(visiblePoints[0] ?? null, group);
     }
     // When focusing a group we draw the focus outline around the corresponding group rect, including
