@@ -432,7 +432,7 @@ function LinearDatetime() {
 }
 
 function DatetimeDatetime() {
-  const { chartProps } = useChartSettings({ more: true });
+  const { chartProps } = useChartSettings();
   return (
     <CartesianChart
       {...chartProps.cartesian}

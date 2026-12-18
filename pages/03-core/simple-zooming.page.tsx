@@ -18,6 +18,21 @@ import { PageSettings, PageSettingsForm, useChartSettings } from "../common/page
 import { Page } from "../common/templates";
 import pseudoRandom from "../utils/pseudo-random";
 
+// Highcharts 13.1 typings miss Axis.addPlotLine/removePlotLine, see https://github.com/highcharts/highcharts/issues/25375.
+type PlotLineAxis = Highcharts.Axis & {
+  addPlotLine(options: Highcharts.AxisPlotLinesOptions): void;
+  removePlotLine(id: string): void;
+};
+
+function addZoomStartLine(chart: Highcharts.Chart, value: number) {
+  (chart.xAxis[0] as PlotLineAxis).addPlotLine({ id: "zoom-start", value, ...Style.zoomPlotLine });
+}
+
+function removeZoomLines(chart: Highcharts.Chart) {
+  (chart.xAxis[0] as PlotLineAxis).removePlotLine("zoom-start");
+  (chart.xAxis[0] as PlotLineAxis).removePlotLine("zoom-end");
+}
+
 interface ThisPageSettings extends PageSettings {
   keepZoomingFrame: boolean;
 }
@@ -154,8 +169,7 @@ function Charts() {
   useEffect(() => {
     const onEscape = (event: KeyboardEvent) => {
       if (event.keyCode === KeyCode.escape) {
-        getNavigatorChart().chart.xAxis[0].removePlotLine("zoom-start");
-        getNavigatorChart().chart.xAxis[0].removePlotLine("zoom-end");
+        removeZoomLines(getNavigatorChart().chart);
         zoomStateRef.current = null;
       }
     };
@@ -172,11 +186,10 @@ function Charts() {
       return;
     }
     if (zoomStateRef.current === null) {
-      getNavigatorChart().chart.xAxis[0].addPlotLine({ id: "zoom-start", value: point.x, ...Style.zoomPlotLine });
+      addZoomStartLine(getNavigatorChart().chart, point.x);
       zoomStateRef.current = point.x;
     } else {
-      getNavigatorChart().chart.xAxis[0].removePlotLine("zoom-start");
-      getNavigatorChart().chart.xAxis[0].removePlotLine("zoom-end");
+      removeZoomLines(getNavigatorChart().chart);
       setZoom([Math.min(zoomStateRef.current, point.x), Math.max(zoomStateRef.current, point.x)]);
       zoomStateRef.current = null;
     }
